@@ -194,14 +194,16 @@ func onMessage(w, msg, a, b uintptr) uintptr {
 		}
 		return 0
 	case msgMinimise:
-		call(user32, "ShowWindow", w, 6)
+		call(user32, "DefWindowProcW", w, 0x0112, 0xF020, 0) // same as clicking a normal minimise button
 		return 0
 	case 0x0112: // system command
 		if c := a & 0xFFF0; c == 0xF030 || c == 0xF000 { // maximise or resize: no
 			return 0
 		}
 	case 0x0005: // size changed
-		fitPage()
+		if a != 1 { // not minimised
+			fitPage()
+		}
 	case 0x0003: // moved
 		if controller != 0 {
 			method(controller, 23)

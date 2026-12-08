@@ -53,7 +53,7 @@ jobs:
             $r=Rect; & $log "after drag $($r.l),$($r.t)"
             Click 280 460; sleep 6; Shot 2
             & $log ("installed files: " + ((Get-ChildItem -Recurse fake\Discord, fake\Ziftycord\mod*, fake\Ziftycord\*.js | % Name) -join " "))
-            Click 488 18; sleep 2; & $log "minimised $([W]::IsIconic($h))"
+            & $log "other windows with focus before"; 1..2 | % { Click 488 18; $t=""; 1..12 | % { sleep -m 250; $t += [int][W]::IsIconic($h) }; & $log "minimise clicks $t"; [W]::ShowWindow($h,9)|Out-Null; sleep 2 }
             [W]::ShowWindow($h,9)|Out-Null; sleep 2; Shot 3
             Click 536 18; sleep 4; & $log "closed $(-not [W]::IsWindow($h)) exited $($p.HasExited)"
           } catch { & $log "ERROR $_" }
