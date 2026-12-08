@@ -20,6 +20,7 @@ jobs:
       - name: Test and build
         run: |
           go test ./...
+          python3 tools/resources.py
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o Ziftycord.exe .
       - name: Publish
         env:
@@ -27,4 +28,4 @@ jobs:
         run: |
           tag="v$(tr -d '[:space:]' < VERSION)"
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already out, nothing to do"; exit 0; fi
-          gh release create "$tag" Ziftycord.exe --target "$GITHUB_SHA" --title "Ziftycord ${tag#v}" --generate-notes
+          gh release create "$tag" Ziftycord.exe --target "$GITHUB_SHA" --title "ZiftyCord ${tag#v}" --generate-notes

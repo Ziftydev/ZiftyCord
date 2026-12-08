@@ -1,0 +1,61 @@
+name: Window test
+on:
+  push:
+    branches: [window-test]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24", cache: false }
+      - shell: pwsh
+        run: |
+          python tools/resources.py
+          go build -trimpath -ldflags="-s -w -H windowsgui" -o Ziftycord.exe .
+          mkdir out | Out-Null
+          $env:LOCALAPPDATA = "$pwd\fake"
+          mkdir "fake\Discord\app-1.0.9\resources" | Out-Null
+          "REAL" | Set-Content "fake\Discord\app-1.0.9\resources\app.asar"
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          Add-Type @'
+          using System; using System.Runtime.InteropServices;
+          public class W { public struct R { public int l,t,r,b; }
+          [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+          [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+          [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+          [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+          [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+          [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+          [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+          [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+          [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e); }
+          '@
+          $log = { param($s) "$s" | Tee-Object -Append out\log.txt }
+          function Shot($n) { $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen(0,0,0,0,$m.Size); $m.Save("$pwd\out\$n.png") }
+          function Rect { $r=New-Object W+R; [W]::GetWindowRect($h,[ref]$r)|Out-Null; $r }
+          function Click($x,$y) { $r=Rect; [W]::SetCursorPos($r.l+$x,$r.t+$y)|Out-Null; sleep -m 200; [W]::mouse_event(2,0,0,0,0); sleep -m 80; [W]::mouse_event(4,0,0,0,0) }
+          try {
+            $i=[System.Drawing.Icon]::ExtractAssociatedIcon("$pwd\Ziftycord.exe"); $i.ToBitmap().Save("$pwd\out\icon.png")
+            & $log ((Get-Item Ziftycord.exe).VersionInfo | Format-List | Out-String)
+            $p = Start-Process "$pwd\Ziftycord.exe" -PassThru
+            sleep 15
+            $h=[W]::FindWindow("ZiftyCord","ZiftyCord"); & $log "window $h exited $($p.HasExited)"
+            if (Test-Path fake\Ziftycord\window-error.txt) { & $log (Get-Content fake\Ziftycord\window-error.txt) }
+            Shot 1
+            $r=Rect; & $log ("rect {0},{1},{2},{3} style {4:x}" -f $r.l,$r.t,$r.r,$r.b,[W]::GetWindowLong($h,-16))
+            # drag
+            [W]::SetCursorPos($r.l+60,$r.t+20)|Out-Null; sleep -m 300; [W]::mouse_event(2,0,0,0,0); sleep -m 600
+            1..8 | % { [W]::mouse_event(1,8,2,0,0); sleep -m 60 }; [W]::mouse_event(4,0,0,0,0); sleep 1
+            $r=Rect; & $log "after drag $($r.l),$($r.t)"
+            Click 280 460; sleep 6; Shot 2
+            & $log ("installed files: " + ((Get-ChildItem -Recurse fake\Discord, fake\Ziftycord\mod*, fake\Ziftycord\*.js | % Name) -join " "))
+            Click 488 18; sleep 2; & $log "minimised $([W]::IsIconic($h))"
+            [W]::ShowWindow($h,9)|Out-Null; sleep 2; Shot 3
+            Click 536 18; sleep 4; & $log "closed $(-not [W]::IsWindow($h)) exited $($p.HasExited)"
+          } catch { & $log "ERROR $_" }
+          git config user.name ci; git config user.email ci@localhost
+          git checkout -q --orphan window-test-results; git rm -rqf --cached . ; git add -f out; git commit -qm results; git push -f origin window-test-results

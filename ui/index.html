@@ -1,43 +1,45 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ziftycord</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238b7cff'/%3E%3Cpath d='M10 10h12L10 22h12' fill='none' stroke='%23fff' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ZiftyCord</title>
+<link rel="icon" href="icon.png">
 <style>
-:root { --bg:#0f0e15; --card:#191824; --line:#2b2939; --text:#f0eef8; --dim:#a5a1b8; --a:#8b7cff; --ok:#5df0a0; --bad:#ff7d8a; color-scheme: dark; }
+:root { --bg:#06050d; --card:#12101f; --line:#282440; --text:#f0eef8; --dim:#a5a1b8; --a:#8a5bff; --ok:#5df0a0; --bad:#ff7d8a; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none; }
-.glow { position: fixed; width: 720px; height: 720px; left: 50%; top: -330px; margin-left: -360px; border-radius: 50%; background: radial-gradient(closest-side, #8b7cff3d, transparent); animation: breathe 6s ease-in-out infinite alternate; transition: filter 1s; pointer-events: none; }
-body.in .glow { filter: hue-rotate(-105deg); } @keyframes breathe { to { scale: 1.15; opacity: .7; } }
+.bgart { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bgart path { animation: sway 9s ease-in-out infinite alternate; } .bgart path:nth-of-type(even) { animation-duration: 13s; animation-direction: alternate-reverse; } @keyframes sway { from { translate: 0 -8px; } to { translate: 6px 10px; } }
+.title { position: fixed; inset: 0 0 auto; height: 44px; z-index: 5; display: flex; justify-content: flex-end; } .title button { width: 48px; height: 36px; background: none; color: #b9b4d0; display: grid; place-items: center; } .title button:hover { background: #ffffff14; color: #fff; } .title #shut:hover { background: #e2364a; } .title button:active { transform: none; } .title svg { width: 12px; }
+.framed .title { display: none; }
 main { position: relative; height: 100%; max-width: 520px; margin: auto; padding: 24px 32px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-.stage { position: relative; width: 340px; height: 150px; margin-bottom: 18px; animation: rise .7s cubic-bezier(.2,.9,.2,1) backwards; }
-.tile { position: absolute; top: 27px; width: 96px; height: 96px; border-radius: 26px; display: grid; place-items: center; transition: left .8s cubic-bezier(.4,1.5,.4,1), background .5s, box-shadow .6s, border-radius .6s; }
-.chat { left: 0; background: #23222f; border: 1px solid #363447; } .z { left: 244px; background: linear-gradient(145deg,#a397ff,#6a58f2); box-shadow: 0 12px 40px #8b7cff55; }
-.tile svg { width: 46px; } .wire { position: absolute; top: 74px; left: 106px; width: 128px; height: 2px; background: repeating-linear-gradient(90deg, #55516e 0 6px, transparent 6px 14px); transition: opacity .3s; }
-.wire::after { content: ""; position: absolute; top: -4px; left: 100%; width: 10px; height: 10px; border-radius: 50%; background: var(--a); box-shadow: 0 0 18px 4px #8b7cff99; opacity: 0; }
-.busy .wire { animation: march .5s linear infinite; } .busy .wire::after { animation: zap .8s cubic-bezier(.5,0,.6,1) infinite; } .busy .z { animation: hum .8s infinite; }
-@keyframes march { to { background-position: -14px; } } @keyframes zap { 0% { left: 100%; opacity: 1; } 90% { opacity: 1; } 100% { left: -8%; opacity: 0; } } @keyframes hum { 50% { scale: 1.05; } }
-.in .chat { left: 76px; border-radius: 26px 8px 8px 26px; } .in .z { left: 168px; border-radius: 8px 26px 26px 8px; background: linear-gradient(145deg,#8dffc2,#27c57b); box-shadow: 0 12px 50px #3ddc9066; } .in .wire { opacity: 0; }
-.ring { position: absolute; left: 50%; top: 75px; width: 20px; height: 20px; margin: -10px; border-radius: 50%; border: 3px solid var(--ok); opacity: 0; } .burst .ring { animation: ring .9s ease-out; } @keyframes ring { from { opacity: 1; } to { scale: 18; opacity: 0; } }
-h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.035em; animation: rise .7s .08s cubic-bezier(.2,.9,.2,1) backwards; }
+.stage { position: relative; width: 300px; height: 197px; margin-bottom: 14px; animation: rise .8s cubic-bezier(.2,.9,.2,1) backwards; }
+.stage::before { content: ""; position: absolute; inset: -30px -50px; background: radial-gradient(closest-side, #6d35ff59, transparent); animation: breathe 4s ease-in-out infinite alternate; } @keyframes breathe { to { scale: 1.15; opacity: .6; } }
+.mark { position: relative; width: 100%; animation: float 5s ease-in-out infinite alternate; } @keyframes float { from { translate: 0 -5px; } to { translate: 0 6px; } }
+.spark { position: absolute; left: 0; top: 0; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 16px 5px #5aa8ff; offset-path: ellipse(168px 74px at 150px 98px); opacity: 0; transition: opacity .3s; } .spark + .spark { box-shadow: 0 0 16px 5px #b04bff; }
+.busy .spark { opacity: 1; animation: orbit 1.1s linear infinite; } .busy .spark + .spark { animation-delay: -.55s; } @keyframes orbit { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.busy .mark { animation: charge .55s ease-in-out infinite alternate; } @keyframes charge { to { scale: 1.05; filter: brightness(1.35); } }
+.ring { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px; border-radius: 50%; border: 2px solid #7fb6ff; opacity: 0; } .burst .ring { animation: ring 1s ease-out; } .burst .ring + .ring { animation-delay: .15s; border-color: #b36bff; } @keyframes ring { from { opacity: 1; } to { scale: 20; opacity: 0; } }
+.burst .mark { animation: land .7s cubic-bezier(.3,1.8,.5,1), float 5s .7s ease-in-out infinite alternate; } @keyframes land { from { scale: 1.25; filter: brightness(2.2); } }
+h1 { margin: 0 0 4px; line-height: 0; animation: rise .7s .08s cubic-bezier(.2,.9,.2,1) backwards; } h1 img { width: 230px; }
 #msg { min-height: 46px; margin: 4px 0 22px; color: var(--dim); max-width: 42ch; user-select: text; animation: rise .7s .14s cubic-bezier(.2,.9,.2,1) backwards; } #msg.bad { color: var(--bad); }
 .btns { width: 100%; max-width: 340px; display: grid; gap: 10px; animation: rise .7s .2s cubic-bezier(.2,.9,.2,1) backwards; } @keyframes rise { from { opacity: 0; translate: 0 22px; } }
 button { font: inherit; font-weight: 600; color: var(--text); border: 0; cursor: pointer; transition: background .2s, transform .12s, box-shadow .25s, opacity .2s; }
 button:active { transform: scale(.97); } button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; } button:disabled { opacity: .5; cursor: default; transform: none; }
-.go { position: relative; overflow: hidden; padding: 15px; border-radius: 14px; font-size: 17px; background: var(--a); color: #110c33; } .go:hover:enabled { box-shadow: 0 8px 34px #8b7cff77; transform: translateY(-2px); }
+.go { position: relative; overflow: hidden; padding: 15px; border-radius: 14px; font-size: 17px; background: linear-gradient(100deg, #9128f5, #5b3bff 50%, #1f6fe8); color: #fff; } .go:hover:enabled { box-shadow: 0 8px 34px #6a45ff88; transform: translateY(-2px); }
 .go::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(100deg, transparent, #fff6, transparent); translate: -120% 0; } .go:hover::after { translate: 300% 0; transition: translate .7s; }
 .more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .more button { padding: 11px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 14px; } .more button:hover:enabled { background: #232131; }
 .up { padding: 12px; border-radius: 14px; background: #5df0a0; color: #04240f; animation: pop .4s cubic-bezier(.3,1.4,.5,1); }
 .up:hover:enabled { box-shadow: 0 8px 34px #5df0a066; } .ver { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--dim); }
 .links { display: flex; justify-content: center; gap: 18px; } .links button { background: none; padding: 6px; font-size: 13px; font-weight: 500; color: var(--dim); } .links button:hover { color: var(--text); }
 dialog { width: min(460px, 88vw); border: 1px solid var(--line); border-radius: 18px; padding: 24px; background: var(--card); color: var(--text); box-shadow: 0 30px 90px #000c; } dialog[open] { animation: pop .3s cubic-bezier(.3,1.4,.5,1); } @keyframes pop { from { opacity: 0; scale: .92; } } dialog::backdrop { background: #07060cb8; backdrop-filter: blur(4px); }
-dialog h2 { margin: 0 0 6px; font-size: 20px; } dialog p { margin: 0 0 18px; color: var(--dim); } dialog pre { max-height: 260px; overflow: auto; margin: 0 0 18px; padding: 14px; border-radius: 10px; background: #0c0b11; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; } .yn { display: flex; justify-content: flex-end; gap: 10px; } .yn button { padding: 10px 18px; border-radius: 11px; background: #2a283a; } .yn .y { background: var(--a); color: #110c33; }
+dialog h2 { margin: 0 0 6px; font-size: 20px; } dialog p { margin: 0 0 18px; color: var(--dim); } dialog pre { max-height: 260px; overflow: auto; margin: 0 0 18px; padding: 14px; border-radius: 10px; background: #0c0b11; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; } .yn { display: flex; justify-content: flex-end; gap: 10px; } .yn button { padding: 10px 18px; border-radius: 11px; background: #2a283a; } .yn .y { background: linear-gradient(100deg, #7d2df5, #2f6bf0); color: #fff; }
 </style></head><body>
-<div class="glow"></div>
+<svg class="bgart" viewBox="0 0 560 680" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="p" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#12041f"/><stop offset="1" stop-color="#4a1fd8"/></linearGradient><linearGradient id="q" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1b0550"/><stop offset="1" stop-color="#0f4ad0"/></linearGradient></defs>
+  <path d="M-20-20H330C230 30 70 70-20 330Z" fill="#0c0720"/><path d="M-20-20H190C130 70 70 100-20 140Z" fill="url(#p)"/>
+  <path d="M580 420C500 470 510 560 430 620L580 700Z" fill="#07123a"/><path d="M580 560C470 590 360 630 270 700H580Z" fill="url(#q)"/>
+</svg>
+<div class="title"><button id="mini" aria-label="Minimise"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.300"><path d="M1 6h10"/></svg></button><button id="shut" aria-label="Close"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.300"><path d="M1 1l10 10M11 1 1 11"/></svg></button></div>
 <main>
-  <div class="stage" aria-hidden="true">
-    <div class="wire"></div><div class="ring"></div>
-    <div class="tile chat"><svg viewBox="0 0 24 24" fill="none" stroke="#cfcbe2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H11l-5 4v-4H4zM8.500 9.500h7M8.500 12.500h4"/></svg></div>
-    <div class="tile z"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 6h12L6 18h12"/></svg></div>
-  </div>
-  <h1>Ziftycord</h1>
+  <div class="stage" aria-hidden="true"><img class="mark" src="mark.png" alt="" draggable="false"><i class="spark"></i><i class="spark"></i><i class="ring"></i><i class="ring"></i></div>
+  <h1><img src="word.png" alt="ZiftyCord" draggable="false"></h1>
   <div id="msg" role="status">Looking for Discord…</div>
   <div class="btns">
     <button class="up" id="update" hidden></button>
@@ -49,7 +51,8 @@ dialog h2 { margin: 0 0 6px; font-size: 20px; } dialog p { margin: 0 0 18px; col
 <div class="ver" id="ver"></div>
 <dialog id="dlg"><h2></h2><p></p><pre hidden></pre><div class="yn"><button class="n">Cancel</button><button class="y"></button></div></dialog>
 <script>
-const $ = (s) => document.querySelector(s), token = location.hash.slice(1);
+const $ = (s) => document.querySelector(s), token = location.hash.slice(1).replace(".", "");
+document.body.classList.toggle("framed", location.hash.endsWith("."));
 const api = async (path) => {
   const r = await fetch("/api/" + path, { method: "POST", headers: { "X-Token": token } }).catch(() => null);
   if (!r) throw new Error("The installer has closed. Open Ziftycord.exe again.");
@@ -59,6 +62,9 @@ const api = async (path) => {
 };
 const say = (text, bad) => { $("#msg").textContent = text; $("#msg").className = bad ? "bad" : ""; };
 const cap = (s) => s[0].toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? "" : ".");
+$("#mini").onclick = () => api("minimise"); $("#shut").onclick = () => api("close");
+// Drag the window by any empty space.
+addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button, dialog, #msg") && !$("#dlg").open) api("drag").catch(() => {}); });
 let st = {};
 function ask(title, text, yes, pre) {
   const d = $("#dlg");
@@ -74,7 +80,7 @@ async function refresh(quiet) {
   document.body.classList.toggle("in", st.installed);
   $("#install").disabled = !st.found; $("#install").textContent = !st.installed ? "Install" : st.outdated ? "Finish update" : "Reinstall"; $("#ver").textContent = "Version " + st.version;
   $("#uninstall").hidden = !st.installed;
-  if (!quiet) say(!st.found ? "I can't find Discord. Install the normal Discord app and open it once, then come back." : st.installed && st.outdated ? "New version ready. Click Finish update to put it into Discord." : st.installed ? "It's in! Open Discord, go to Settings and look for Ziftycord." : "Plug your own plugins, themes and colours into Discord.", !st.found);
+  if (!quiet) say(!st.found ? "I can't find Discord. Install the normal Discord app and open it once, then come back." : st.installed && st.outdated ? "New version ready. Click Finish update to put it into Discord." : st.installed ? "It's in! Open Discord, go to Settings and look for ZiftyCord." : "Plug your own plugins, themes and colours into Discord.", !st.found);
 }
 async function run(what, busy, done) {
   await refresh(true);
@@ -89,7 +95,7 @@ async function run(what, busy, done) {
   if (error) say(cap(error.message), true);
   else { say(done); if (what === "install") { void document.body.offsetWidth; document.body.classList.add("burst"); } }
 }
-$("#install").onclick = () => run("install", "Plugging in…", "It's in! Open Discord, go to Settings and look for Ziftycord.");
+$("#install").onclick = () => run("install", "Plugging in…", "It's in! Open Discord, go to Settings and look for ZiftyCord.");
 $("#uninstall").onclick = () => run("uninstall", "Unplugging…", "Unplugged. Discord is back to normal, and your plugins and themes are kept.");
 $("#check").onclick = async () => { try { const d = await api("check"); await ask("Check what's wrong", "Send a screenshot of this if something isn't working.", "Done", d.text); } catch (e) { say(cap(e.message), true); } };
 for (const b of document.querySelectorAll("[data-open]")) b.onclick = () => api("open-" + b.dataset.open).catch((e) => say(cap(e.message), true));
@@ -99,7 +105,7 @@ api("find-update").then((d) => { if (d.update) { $("#update").hidden = false; $(
 $("#update").onclick = async () => {
   for (const b of document.querySelectorAll(".btns button")) b.disabled = true;
   document.body.classList.add("busy"); say("Downloading the update…");
-  try { await api("update"); say("Updated! The new version is opening."); $("#update").hidden = true; setTimeout(() => window.close(), 1200); }
+  try { await api("update"); say("Updated! The new version is opening."); $("#update").hidden = true; setTimeout(() => api("close").catch(() => {}), 1200); }
   catch (e) { for (const b of document.querySelectorAll(".btns button")) b.disabled = false; say(cap(e.message), true); }
   document.body.classList.remove("busy");
 };
