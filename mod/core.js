@@ -11,6 +11,9 @@ const Ziftycord = {
     enabled: {}, // plugin id -> true/false
     options: {}, // plugin id -> { optionKey: value }
     themes: {}, // theme file name -> true/false
+    profiles: [], // saved setups: { name, setup }
+    pics: {}, // background pictures used by profiles
+    seen: "", // the last version whose "What's new" you saw
     motion: true, // animations in the Ziftycord menu
   },
 
@@ -21,12 +24,15 @@ const Ziftycord = {
 
   load() {
     const saved = ZiftycordNative.load();
-    if (!saved) return;
+    if (!saved) { this.settings.seen = this.version; this.save(); return; } // brand new, so nothing is "new"
     Object.assign(this.settings.theme, saved.theme);
     this.settings.css = saved.css || "";
     this.settings.enabled = saved.enabled || {};
     this.settings.options = saved.options || {};
     this.settings.themes = saved.themes || {};
+    this.settings.profiles = saved.profiles || [];
+    this.settings.pics = saved.pics || {};
+    this.settings.seen = saved.seen || "";
     this.settings.motion = saved.motion ?? true;
   },
 

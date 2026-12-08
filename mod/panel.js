@@ -18,6 +18,7 @@
 
   const ICONS = {
     Plugins: "M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5",
+    Profiles: "M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5",
     Themes: "M3 17c3 0 2-4 5-4a3 3 0 0 1 0 6c-2 0-4 0-5-2zM10 13 19 3l2 2-9 10",
     Colours: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z",
     "Custom CSS": "M8 4c-3 0-2 3-2 5s-2 3-3 3c1 0 3 1 3 3s-1 5 2 5M16 4c3 0 2 3 2 5s2 3 3 3c-1 0-3 1-3 3s1 5-2 5",
@@ -37,6 +38,7 @@
   // ---------- how the menu looks ----------
   const STYLE = `
     :host { all: initial; }
+    [hidden] { display: none !important; }
     * { box-sizing: border-box; font-family: var(--font-primary, "gg sans"), "Segoe UI", system-ui, sans-serif; }
     button, input, textarea, select { font-size: 14px; color: inherit; }
     button { cursor: pointer; }
@@ -72,6 +74,13 @@
     .feat { display: flex; align-items: center; gap: 20px; margin-bottom: 12px; padding: 24px 26px; border-radius: 16px; color: #fff; background: radial-gradient(120% 160% at 100% 100%, #1f6fe8, transparent 60%), radial-gradient(120% 160% at 0 0, #7a22e8, #14082e 75%); }
     .feat[hidden] { display: none; } .feat .t { flex: 1; } .feat small { font-size: 13px; opacity: .85; } .feat b { display: block; margin: 2px 0; font-size: 22px; letter-spacing: -.02em; } .feat i { font-style: normal; font-size: 14px; }
     .feat .sw { background: #fff5; } .feat .sw:checked { background: #3ddc84; }
+    .save { display: flex; gap: 8px; margin-bottom: 18px; max-width: 560px; } .save .btn { flex: none; }
+    h2 { margin: 30px 0 4px; font-size: 18px; letter-spacing: -.01em; } h2 + p { margin-bottom: 12px; }
+    .prof { padding: 16px; } .prof .sws { display: flex; margin-bottom: 12px; } .prof .sws em { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--pane, #1c1c21); margin-right: -8px; }
+    .prof .acts { margin: 14px 0 0; gap: 6px; } .prof .btn { padding: 7px 12px; font-size: 13px; }
+    .code { height: 84px; min-height: 0; max-width: 560px; display: block; margin-bottom: 10px; word-break: break-all; }
+    .note { min-height: 21px; margin: 0 0 12px; opacity: 1; } .note.bad { color: #ff8a94; }
+    .preview { max-width: 560px; padding: 16px; margin-bottom: 14px; border-radius: 12px; background: var(--lift); font-size: 14px; line-height: 1.5; } .preview p { margin: 4px 0 14px; }
     .card { border-radius: 12px; background: var(--lift); border: 1px solid transparent; transition: background .2s, border-color .2s, transform .2s; }
     .card:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
     .card.on { border-color: color-mix(in srgb, var(--a) 65%, transparent); background: color-mix(in srgb, var(--a) 10%, transparent); }
@@ -205,7 +214,84 @@
         h("div", { class: "acts", style: "margin-top:24px" },
           h("button", { class: "btn", onclick: () => ZiftycordNative.open("plugins") }, "Open plugins folder"),
           h("button", { class: "btn", onclick: () => { for (const p of Z.plugins) if (Z.settings.enabled[p.id]) Z.toggle(p, false); draw(); } }, "Turn all off"),
-          h("button", { class: "btn", onclick: () => location.reload() }, "Reload Discord")),
+          h("button", { class: "btn", onclick: () => location.reload() }, "Reload Discord"),
+          h("button", { class: "btn", onclick: showNews }, "What's new")),
+      ];
+    },
+
+    Profiles() {
+      const note = h("p", { class: "note", role: "status" });
+      const say = (words, bad) => { note.textContent = words; note.classList.toggle("bad", !!bad); };
+      if (ui.note) { say(ui.note); ui.note = ""; }
+      const done = (words) => { ui.note = words; paint(); draw(); };
+      const switchTo = (setup, words) => { ui.undo = Z.snapshot(); Z.useSetup(setup); done(words); };
+      const plugins = (setup) => { const n = Z.plugins.filter((p) => setup.enabled[p.id]).length; return n === 1 ? "1 plugin on" : n + " plugins on"; };
+      const swatches = (t) => h("div", { class: "sws", "aria-hidden": "true" }, ...[t.accent, t.bg, t.text].map((c) => { const e = h("em"); e.style.background = c; return e; }));
+
+      // ---- saving ----
+      const name = h("input", { class: "in", type: "text", maxLength: 30, placeholder: "Name it, like Gaming or Streaming", "aria-label": "Profile name" });
+      const save = () => {
+        const n = name.value.trim();
+        if (!n) { say("Give your profile a name first.", true); name.focus(); return; }
+        if (Z.settings.profiles.some((p) => p.name.toLowerCase() === n.toLowerCase())) { say("You already have one called that. Pick another name, or use its Update button.", true); return; }
+        try { Z.saveProfile(n); done(`Saved ${n}.`); } catch (e) { say(e.message, true); }
+      };
+
+      // ---- sharing ----
+      const out = h("textarea", { class: "code", readOnly: true, hidden: true, "aria-label": "Your share code" });
+      const share = async (setup) => {
+        try {
+          out.value = await Z.makeCode(setup); out.hidden = false;
+          await navigator.clipboard.writeText(out.value);
+          say("Code copied! Paste it to a friend.");
+        } catch { if (out.value) { out.select(); say("Here's your code. Press Ctrl+C to copy it."); } else say("Couldn't make a code. Try again.", true); }
+        (out.hidden ? note : out).scrollIntoView({ block: "center" });
+      };
+
+      const grid = h("div", { class: "grid" }, ...Z.settings.profiles.map((p, i) => {
+        const current = Z.isCurrent(p), btn = (words, run, go) => h("button", { class: "btn" + (go ? " go" : ""), onclick: run }, words);
+        let sure = false;
+        const card = h("div", { class: "card prof enter" + (current ? " on" : "") }, swatches(p.setup.theme),
+          h("span", { class: "t" }, h("b", {}, p.name), h("i", {}, plugins(p.setup) + (current ? ", in use now" : ""))),
+          h("div", { class: "acts" },
+            ...(current ? [] : [btn("Use", () => switchTo(Z.profileSetup(p), `Switched to ${p.name}.`), true),
+              btn("Update", () => { try { Z.saveProfile(p.name); done(`${p.name} now matches your current setup.`); } catch (e) { say(e.message, true); } })]),
+            btn("Share", () => share(Z.profileSetup(p))),
+            btn("Delete", (e) => { if (sure) { Z.deleteProfile(p); done(`Deleted ${p.name}.`); } else { sure = true; e.target.textContent = "Really delete?"; } })));
+        card.style.setProperty("--i", i);
+        return card;
+      }));
+      if (!Z.settings.profiles.length) grid.append(h("div", { class: "empty" }, "No profiles yet. Set Discord up how you like it, give it a name, and save it."));
+
+      // ---- using someone's code ----
+      const paste = h("textarea", { class: "code", spellcheck: false, placeholder: "Paste a code that starts with ZC1-", "aria-label": "Paste a share code" });
+      const preview = h("div", { class: "preview", hidden: true });
+      const look = async () => {
+        preview.hidden = true;
+        try {
+          const setup = await Z.readCode(paste.value);
+          const names = Z.plugins.filter((p) => setup.enabled[p.id]).map((p) => p.name);
+          preview.replaceChildren(swatches(setup.theme), h("b", {}, plugins(setup)),
+            h("p", {}, (names.length ? names.join(", ") + ". " : "") + (setup.theme.effect !== "None" ? `Background: ${setup.theme.effect}. ` : "") + "This replaces your colours, background and plugins. You can undo it."),
+            h("button", { class: "btn go", onclick: () => switchTo(setup, "You're using their setup now. Save it as a profile to keep it.") }, "Use this setup"));
+          preview.hidden = false;
+          say("");
+        } catch (e) { say(e.message, true); note.scrollIntoView({ block: "center" }); }
+      };
+      return [
+        heading("Profiles", "Save your whole setup and switch in one click."),
+        h("div", { class: "save" }, name, h("button", { class: "btn go", onclick: save }, "Save setup")),
+        note,
+        ...(ui.undo ? [h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { const u = ui.undo; ui.undo = null; Z.useSetup(u); done("Put back how it was."); } }, "Undo last switch"))] : []),
+        grid,
+        h("h2", {}, "Share your setup"),
+        h("p", {}, "Makes a code with your colours and plugins. Your pictures, theme files, CSS and anything you've typed stay private."),
+        out,
+        h("button", { class: "btn", onclick: () => share(Z.snapshot()) }, "Copy my code"),
+        h("h2", {}, "Use a friend's code"),
+        h("p", {}, "You'll see what it does before anything changes."),
+        paste, preview,
+        h("button", { class: "btn", onclick: look }, "Check code"),
       ];
     },
 
@@ -347,6 +433,41 @@
     }
   }
 
+  // ---------- the "What's new" pop-up ----------
+  const NEWS_STYLE = `
+    :host { all: initial; position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: #04030ab8; }
+    * { box-sizing: border-box; font-family: var(--font-primary, "gg sans"), "Segoe UI", system-ui, sans-serif; }
+    .news { width: min(460px, 92vw); max-height: 90vh; overflow: auto; border-radius: 20px; background: #0c0a17; color: #f0eef8; box-shadow: 0 30px 90px #000c; }
+    .hero { display: flex; align-items: center; gap: 18px; padding: 30px 30px 26px; background: radial-gradient(120% 160% at 100% 100%, #1f6fe8, transparent 60%), radial-gradient(120% 160% at 0 0, #7a22e8, #14082e 75%); }
+    .hero img { border-radius: 22%; flex: none; } h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; line-height: 1.15; } .hero span { font-size: 14px; opacity: .9; }
+    ul { list-style: none; margin: 0; padding: 22px 30px 4px; } li { padding-bottom: 16px; font-size: 14px; line-height: 1.45; color: #bab6cc; } li b { display: block; font-size: 16px; color: #f0eef8; }
+    div.b { padding: 6px 30px 28px; display: flex; gap: 10px; } button { flex: 1; padding: 12px; border: 0; border-radius: 12px; font-size: 15px; font-weight: 600; color: #fff; background: #26233a; cursor: pointer; } button.go { background: linear-gradient(100deg, #8426f0, #2b62ea); } button:hover { filter: brightness(1.15); } button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .motion .news { animation: pop .4s cubic-bezier(.2,1.3,.4,1); } .motion li { animation: up .4s calc(.15s + var(--i) * 70ms) backwards; } @keyframes pop { from { opacity: 0; scale: .9; } } @keyframes up { from { opacity: 0; translate: 0 10px; } }
+  `;
+  let news = null;
+  function closeNews() { news?.remove(); news = null; }
+  function showNews() {
+    closeNews();
+    if (mode) { mode = ""; draw(); }
+    news = h("div", { id: "ziftycord-news", onclick: (e) => { if (e.composedPath()[0] === news) closeNews(); } });
+    const inside = news.attachShadow({ mode: "open" });
+    const ok = h("button", { class: "go", onclick: closeNews }, "Nice");
+    inside.append(h("style", {}, NEWS_STYLE), h("div", { class: Z.settings.motion ? "motion" : "" }, h("div", { class: "news", role: "dialog", "aria-modal": "true", "aria-label": "What's new in ZiftyCord" },
+      h("div", { class: "hero" }, logo(72), h("div", {}, h("h1", {}, "What's new"), h("span", {}, "ZiftyCord " + Z.version))),
+      h("ul", {}, ...Z.whatsNew.map(([title, words], i) => { const li = h("li", {}, h("b", {}, title), words); li.style.setProperty("--i", i); return li; })),
+      h("div", { class: "b" }, h("button", { onclick: () => { closeNews(); lookForSettings(); mode = slot ? "slot" : "solo"; page = "Profiles"; draw(); } }, "Try profiles"), ok))));
+    // Inside an open Discord settings window, so Discord doesn't steal the focus back
+    (slot?.list.isConnected ? slot.box : document.documentElement).append(news);
+    ok.focus();
+    if (Z.settings.seen !== Z.version) { Z.settings.seen = Z.version; Z.save(); }
+  }
+  // Waits until Discord has properly loaded, then shows it once per version.
+  function newsWhenReady(tries = 0) {
+    if (Z.settings.seen === Z.version || tries > 120) return;
+    if (document.querySelector('[data-list-id="guildsnav"]')) setTimeout(showNews, 1500);
+    else setTimeout(() => newsWhenReady(tries + 1), 1000);
+  }
+
   // ---------- finding Discord's settings ----------
   const withText = (text) => {
     const found = document.evaluate(`//*[normalize-space(text())="${text}"]`, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
@@ -402,6 +523,8 @@
         draw();
         return;
       }
+      if (type === "keydown" && e.key === "Escape" && news) { e.stopImmediatePropagation(); closeNews(); return; }
+      if (news && e.composedPath().includes(news)) { e.stopImmediatePropagation(); return; }
       if (type === "keydown" && e.key === "Escape" && mode === "solo") { e.stopImmediatePropagation(); close(); return; }
       if (e.composedPath().includes(host) && e.key !== "Escape") e.stopImmediatePropagation();
     }, true);
@@ -425,6 +548,8 @@
     Z.onThemesChanged = () => { if (mode && page === "Themes") draw(); };
     Z.gotThemes(ZiftycordNative.themes || []);
     for (const p of Z.plugins) if (Z.settings.enabled[p.id]) Z.start(p);
+
+    newsWhenReady();
 
     // Clicking any of Discord's own settings hides our page.
     document.addEventListener("click", (e) => {

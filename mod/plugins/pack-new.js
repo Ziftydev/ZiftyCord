@@ -1,7 +1,7 @@
 // pack-new.js - Sound packs, Keep deleted messages, and the featured list.
 
 // One of these is shown at the top of the Plugins page each day. Add any plugin's id!
-Ziftycord.featured = ["sound-pack", "keep-deleted", "pet", "bubbles", "confetti", "sakura", "rainbow-names", "glass", "fireflies"];
+Ziftycord.featured = ["speaking-glow", "sound-pack", "keep-deleted", "pet", "bubbles", "confetti", "sakura", "rainbow-names", "glass", "fireflies"];
 
 // ---------------- Sound packs ----------------
 {
@@ -148,3 +148,26 @@ Ziftycord.plugin({
     api.onStop(() => { observer.disconnect(); clearTimeout(timer); clear(); menu(); });
   },
 });
+
+// ---------------- Speaking glow ----------------
+{
+  // Discord adds these to whoever is talking: small avatars in the channel list, and big tiles in a call
+  const SMALL = '[class*="avatarSpeaking"]', TILE = '[class*="speaking_"]:not([class*="username"])';
+  Ziftycord.cssPlugin("speaking-glow", "Speaking glow", "Chat", "An animated ring around whoever's talking in voice.", (o) => {
+    const a = o("a"), b = o("b"), s = +o("size"), secs = 2.2 - o("speed") * 0.18;
+    const ring = (c, w, glow) => `0 0 0 ${w}px ${c}, 0 0 ${glow}px ${w}px ${c}`;
+    const inside = (c, w, glow) => `inset 0 0 0 ${w}px ${c}, inset 0 0 ${glow}px ${c}`;
+    return `
+      @keyframes zc-speak { from { box-shadow: ${ring(a, s * 0.4, s)}; } to { box-shadow: ${ring(b, s * 0.7, s * 3)}; } }
+      @keyframes zc-speak-tile { from { box-shadow: ${inside(a, s, s * 3)}; } to { box-shadow: ${inside(b, s * 1.6, s * 8)}; } }
+      ${SMALL} { border-radius: 50% !important; box-shadow: ${ring(a, s * 0.5, s * 2)}; animation: zc-speak ${secs}s ease-in-out infinite alternate !important; }
+      ${TILE} { box-shadow: ${inside(a, s, s * 4)}; animation: zc-speak-tile ${secs}s ease-in-out infinite alternate !important; }
+      [class*="usernameSpeaking"] { color: ${b} !important; text-shadow: 0 0 10px ${a}; }
+    `;
+  }, [
+    { key: "a", label: "First colour", type: "color", default: "#a02bff" },
+    { key: "b", label: "Second colour", type: "color", default: "#2aa8ff" },
+    { key: "size", label: "Size", type: "range", min: 2, max: 10, default: 4 },
+    { key: "speed", label: "Speed", type: "range", min: 1, max: 10, default: 7 },
+  ]);
+}

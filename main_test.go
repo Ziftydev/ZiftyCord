@@ -64,3 +64,10 @@ func TestUpdate(t *testing.T) {
 		t.Fatal("accepted a damaged download")
 	}
 }
+
+func TestNewsVersion(t *testing.T) {
+	b, _ := os.ReadFile("mod/whatsnew.js")
+	if !strings.Contains(string(b), `Ziftycord.version = "`+version+`"`) {
+		t.Fatal("whatsnew.js is for a different version")
+	}
+}
