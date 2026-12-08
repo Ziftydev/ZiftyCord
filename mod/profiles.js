@@ -4,20 +4,25 @@
   const MAX_PICS = 12e6; // biggest total size of saved background pictures
   const on = (obj) => Object.keys(obj || {}).filter((k) => obj[k]).sort();
 
+  // Plugins from the Plugin maker aren't part of a setup, so they can switch profiles without turning themselves off.
+  const isMade = (id) => id.startsWith("made-");
+  const notMade = (obj) => Object.fromEntries(Object.entries(obj).filter(([id]) => !isMade(id)));
+
   // ---------------- Profiles ----------------
   // Everything that makes up your setup right now.
   Z.snapshot = function () {
     const s = this.settings;
-    return structuredClone({ theme: s.theme, css: s.css, enabled: s.enabled, options: s.options, themes: s.themes });
+    return structuredClone({ theme: s.theme, css: s.css, enabled: notMade(s.enabled), options: s.options, themes: s.themes });
   };
 
   // Switches to a setup.
   Z.useSetup = function (setup) {
     const s = this.settings, copy = structuredClone(setup);
-    for (const p of this.plugins) this.stop(p);
+    const made = Object.fromEntries(Object.entries(s.enabled).filter(([id]) => isMade(id)));
+    for (const p of this.plugins) if (!p.made) this.stop(p);
     Object.assign(s.theme, copy.theme);
-    s.css = copy.css; s.enabled = copy.enabled; s.options = copy.options; s.themes = copy.themes;
-    for (const p of this.plugins) if (s.enabled[p.id]) this.start(p);
+    s.css = copy.css; s.enabled = { ...notMade(copy.enabled), ...made }; s.options = copy.options; s.themes = copy.themes;
+    for (const p of this.plugins) if (s.enabled[p.id] && !p.made) this.start(p);
     this.applyTheme();
     this.applyThemeFiles();
     this.applyCSS();
@@ -69,7 +74,7 @@
   // Codes hold colours, effects, and which plugins are on. They never hold your pictures,
   // custom CSS, theme files, or anything you've typed (like your sticky note).
   const HEX = /^#[0-9a-f]{6}$/i;
-  const shareable = (p) => !!p.category; // not your own home-made plugins
+  const shareable = (p) => !!p.category && !p.made; // not your own home-made plugins
   const clean = {
     color: (v) => (typeof v === "string" && HEX.test(v) ? v : undefined),
     range: (v, o) => (v !== "" && v !== null && Number.isFinite(+v) ? String(Math.min(o.max, Math.max(o.min, +v))) : undefined),
@@ -105,18 +110,31 @@
     const t = setup.theme, plugins = {};
     for (const p of this.plugins) if (setup.enabled[p.id] && shareable(p)) plugins[p.id] = cleanOptions(p, setup.options[p.id]);
     const data = { t: [t.on ? 1 : 0, t.accent, t.bg, t.text, t.font, t.round, t.effect, t.dim], p: plugins };
+    return this.packCode("ZC1-", data);
+  };
+
+  // Any data -> a short code, and back again.
+  Z.packCode = async function (start, data) {
     const small = await pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream("deflate-raw"), 1e5);
-    return "ZC1-" + btoa(String.fromCharCode(...small)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return start + btoa(String.fromCharCode(...small)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+
+  Z.unpackCode = async function (start, text, wrong) {
+    const code = text.match(new RegExp(start + "([\\w-]{4,6000})"))?.[1];
+    if (!code) throw new Error(wrong);
+    try {
+      const bytes = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+      const data = JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream("deflate-raw"), 1e5)));
+      if (!data || typeof data !== "object") throw new Error("wrong shape");
+      return data;
+    } catch { throw new Error("That code is broken. Check you copied all of it."); }
   };
 
   // Reads a code. Anything odd in it is thrown away, so a code can't do anything sneaky.
   Z.readCode = async function (text) {
-    const code = text.match(/ZC1-([\w-]{4,6000})/)?.[1];
-    if (!code) throw new Error("That isn't a ZiftyCord code. They start with ZC1-");
-    let data;
+    if (/ZCP1-/.test(text)) throw new Error("That's a plugin code. Paste it on the Plugin maker page.");
+    const data = await this.unpackCode("ZC1-", text, "That isn't a ZiftyCord code. They start with ZC1-");
     try {
-      const bytes = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-      data = JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream("deflate-raw"), 1e5)));
       if (!Array.isArray(data.t) || !data.p || typeof data.p !== "object") throw new Error("wrong shape");
     } catch { throw new Error("That code is broken. Check you copied all of it."); }
 
