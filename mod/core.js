@@ -11,6 +11,7 @@ const Ziftycord = {
     enabled: {}, // plugin id -> true/false
     options: {}, // plugin id -> { optionKey: value }
     themes: {}, // theme file name -> true/false
+    dock: null, // where your own buttons sit
     made: [], // plugins from the Plugin maker
     profiles: [], // saved setups: { name, setup }
     pics: {}, // background pictures used by profiles
@@ -31,6 +32,7 @@ const Ziftycord = {
     this.settings.enabled = saved.enabled || {};
     this.settings.options = saved.options || {};
     this.settings.themes = saved.themes || {};
+    this.settings.dock = Number.isFinite(saved.dock?.x) && Number.isFinite(saved.dock?.y) ? saved.dock : null;
     this.settings.made = Array.isArray(saved.made) ? saved.made : [];
     this.settings.profiles = saved.profiles || [];
     this.settings.pics = saved.pics || {};

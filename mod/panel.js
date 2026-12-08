@@ -18,7 +18,6 @@
 
   const ICONS = {
     Plugins: "M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5",
-    "Plugin maker": "M3 4h8v6H3zM13 14h8v6h-8zM11 7h6v7M13 17H7v-7",
     Profiles: "M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5",
     Themes: "M3 17c3 0 2-4 5-4a3 3 0 0 1 0 6c-2 0-4 0-5-2zM10 13 19 3l2 2-9 10",
     Colours: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z",
@@ -57,7 +56,8 @@
     .ico { display: inline-flex; }
     main { flex: 1; min-width: 0; overflow: auto; padding: 34px 36px 60px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent; }
     .top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
-    .top > div { flex: 1; }
+    .top > .grow { flex: 1; min-width: 0; }
+    .seg { display: flex; flex: none; padding: 4px; border-radius: 12px; background: var(--lift); } .seg button { padding: 8px 18px; border: 0; border-radius: 9px; background: none; font-weight: 600; transition: background .2s; } .seg button[aria-pressed=true] { background: linear-gradient(100deg, #7d22e8, #2360e0); color: #fff; }
     h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
     p { margin: 0; font-size: 14px; line-height: 1.45; opacity: .72; max-width: 62ch; }
     .x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: none; font-size: 20px; line-height: 1; }
@@ -66,7 +66,7 @@
     .find, .in, textarea, select { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--lift); transition: border-color .15s; }
     .find:focus, .in:focus, textarea:focus { border-color: var(--a); outline: none; }
     ::placeholder { color: inherit; opacity: .55; }
-    select option { color: #111; background: #fff; }
+    select option, select optgroup { color: #111; background: #fff; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chips button { padding: 6px 12px; border: 0; border-radius: 8px; background: var(--lift); font-weight: 500; transition: background .15s; }
     .chips button:hover { background: var(--line); }
@@ -77,10 +77,11 @@
     .feat .sw { background: #fff5; } .feat .sw:checked { background: #3ddc84; }
     .blk { max-width: 620px; padding: 18px 20px; border-radius: 16px; color: #fff; } .arrow { width: 3px; height: 22px; margin-left: 40px; background: var(--line); }
     .blk.w { background: linear-gradient(120deg, #7a22e8, #5a2bd8); } .blk.t { background: linear-gradient(120deg, #2452d6, #1a6fd0); }
-    .blk > div { display: flex; align-items: center; gap: 12px; } .blk > div b { flex: none; width: 52px; font-size: 16px; } .blk select, .blk .in { background: #0003; border-color: #fff3; color: #fff; } .blk :focus-visible, .blk select:focus, .blk .in:focus { border-color: #fff; outline-color: #fff; }
-    .blk label { display: flex; align-items: center; gap: 12px; margin: 12px 0 0 64px; font-size: 14px; } .blk label span { flex: none; min-width: 74px; } .blk label .in, .blk label select { flex: 1; min-width: 0; } .blk output { min-width: 32px; }
+    .blk > div { display: flex; align-items: center; gap: 12px; } .blk.o { background: linear-gradient(120deg, #4a2f9c, #3a3aa8); }
+    .blk > div b { flex: none; width: 62px; font-size: 16px; } .blk select, .blk .in { background: #0003; border-color: #fff3; color: #fff; } .blk :focus-visible, .blk select:focus, .blk .in:focus { border-color: #fff; outline-color: #fff; }
+    .blk label { display: flex; align-items: center; gap: 12px; margin: 12px 0 0 74px; font-size: 14px; } .blk label > span:first-child { flex: none; min-width: 84px; } .blk label .in, .blk label select { flex: 1; min-width: 0; } .blk output { min-width: 32px; }
     .blk .rm { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #0003; font-size: 18px; line-height: 1; } .blk .rm:hover { background: #0006; }
-    .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; } .ideas button { padding: 16px; border: 0; border-radius: 12px; background: var(--lift); text-align: left; font-size: 13px; line-height: 1.4; } .ideas button:hover { background: var(--line); } .ideas b { display: block; margin-bottom: 2px; font-size: 15px; }
+    .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; } .ideas button { display: flex; flex-direction: column; justify-content: flex-start; padding: 16px; border: 0; border-radius: 12px; background: var(--lift); text-align: left; font-size: 13px; line-height: 1.4; } .ideas button:hover { background: var(--line); } .ideas b { display: block; margin-bottom: 2px; font-size: 15px; }
     .js { height: 360px; max-width: 720px; white-space: pre; }
     .save { display: flex; gap: 8px; margin-bottom: 18px; max-width: 560px; } .save .btn { flex: none; }
     h2 { margin: 30px 0 4px; font-size: 18px; letter-spacing: -.01em; } h2 + p { margin-bottom: 12px; }
@@ -164,7 +165,11 @@
   const toggleSwitch = (checked, label, onchange) =>
     h("input", { type: "checkbox", class: "sw", role: "switch", checked, "aria-label": label, onchange: (e) => onchange(e.target.checked) });
 
-  const heading = (title, text) => h("div", { class: "top" }, logo(52), h("div", {}, h("h1", {}, title), h("p", {}, text)),
+  // The Browse / Make switch at the top right of Plugins
+  const side = () => h("div", { class: "seg" }, ...[["Browse", false], ["Make", true]].map(([words, make]) =>
+    h("button", { "aria-pressed": String(!!ui.maker === make), onclick: () => { ui.maker = make; draw(); } }, words)));
+
+  const heading = (title, text, extra) => h("div", { class: "top" }, logo(52), h("div", { class: "grow" }, h("h1", {}, title), h("p", {}, text)), ...(extra ? [extra] : []),
     h("button", { class: "x", "aria-label": "Close", onclick: close }, "×"));
 
   function optionInput(p, o) {
@@ -192,6 +197,7 @@
 
   const pages = {
     Plugins() {
+      if (ui.maker) return ui.draft ? makerEditor() : makerList();
       const cats = ["All", "On", ...new Set(Z.plugins.map((p) => p.category || "Mine"))];
       const grid = h("div", { class: "grid" });
       // A different featured plugin every day
@@ -215,7 +221,7 @@
       }, c)));
       fill();
       return [
-        heading("Plugins", `${Z.plugins.length} plugins. Switch one on and it works straight away.`),
+        heading("Plugins", `${Z.plugins.length} plugins. Switch one on and it works straight away.`, side()),
         h("div", { class: "bar" }, h("input", { class: "find", type: "search", placeholder: "Search plugins", "aria-label": "Search plugins", value: ui.search, oninput: (e) => { ui.search = e.target.value; fill(); } }), chips),
         featured,
         grid,
@@ -226,8 +232,6 @@
           h("button", { class: "btn", onclick: showNews }, "What's new")),
       ];
     },
-
-    "Plugin maker"() { return ui.draft ? makerEditor() : makerList(); },
 
     Profiles() {
       const note = h("p", { class: "note", role: "status" });
@@ -372,17 +376,21 @@
 
   // ---------- Plugin maker ----------
   const IDEAS = [
-    { name: "GG party", when: { type: "message", values: { word: "gg" } }, then: [{ type: "confetti" }, { type: "sound", values: { sound: "Tada" } }] },
-    { name: "Bedtime", when: { type: "time", values: { time: "22:00" } }, then: [{ type: "note", values: { words: "It's getting late!" } }, { type: "glow", values: { colour: "#ff8a1f" } }] },
-    { name: "Hype button", when: { type: "key", values: { key: "H" } }, then: [{ type: "big", values: { words: "LET'S GO" } }, { type: "shake" }] },
-    { name: "Ping alert", when: { type: "ping" }, then: [{ type: "highlight" }, { type: "sound", values: { sound: "Coin" } }] },
+    { name: "Quick replies", about: "Type ;brb and it turns into a full message, ready for you to send.", when: { type: "typed", values: { word: ";brb" } }, then: [{ type: "write", values: { words: "Be right back, 5 mins!" } }] },
+    { name: "Privacy guard", about: "Blurs your chat when you click onto something else.", when: { type: "away" }, then: [{ type: "look", values: { part: "Chat", change: "Blur", size: 30, how: "Only while it lasts" } }] },
+    { name: "Best friend alert", about: "A Windows notification when one person messages the chat you've got open.", when: { type: "message", values: { word: "", from: "" } }, only: { type: "notlooking" }, then: [{ type: "notify" }] },
+    { name: "Sleep timer", about: "Leaves your call at bedtime, in case you fall asleep.", when: { type: "time", values: { time: "23:00" } }, only: { type: "call" }, then: [{ type: "leave" }] },
+    { name: "Focus button", about: "Your own button that hides the server and member lists.", when: { type: "button", values: { name: "Focus" } }, then: [{ type: "look", values: { part: "Server list", change: "Hide", how: "Flip" } }, { type: "look", values: { part: "Member list", change: "Hide", how: "Flip" } }] },
+    { name: "Message filter", about: "Hides messages with a word you're sick of seeing.", when: { type: "message", values: { word: "spoiler" } }, then: [{ type: "hide", values: { how: "Hide" } }] },
+    { name: "Copy key", about: "Point at any message and press Alt+C to copy it.", when: { type: "key", values: { key: "C" } }, then: [{ type: "copy" }] },
+    { name: "Remind me", about: "A button that reminds you about something in 10 minutes.", when: { type: "button", values: { name: "Remind me" } }, then: [{ type: "remind" }] },
   ];
   const fresh = (list, type) => Z.cleanBlock(list, { type });
-  const startDraft = (m, id) => { ui.draft = { id, name: m?.name || "", ...structuredClone(m ? Z.cleanMade(m) : { when: fresh(Z.whens, "message"), then: [fresh(Z.thens, "confetti")] }) }; draw(); };
+  const startDraft = (m, id) => { ui.draft = { id, name: m?.name || "", ...structuredClone(m ? Z.cleanMade(m) : { when: fresh(Z.whens, "button"), then: [fresh(Z.thens, "look")] }) }; draw(); };
 
   function fieldInput(f, values) {
     const set = (v) => (values[f.key] = v);
-    if (f.type === "text") return h("input", { class: "in", type: "text", maxLength: f.max, value: values[f.key], oninput: (e) => set(e.target.value) });
+    if (f.type === "text") return h("input", { class: "in", type: "text", maxLength: f.max, placeholder: f.hint || "", value: values[f.key], oninput: (e) => set(e.target.value) });
     if (f.type === "time") return h("input", { class: "in", type: "time", value: values[f.key], oninput: (e) => e.target.value && set(e.target.value) });
     if (f.type === "color") return h("input", { type: "color", value: values[f.key], oninput: (e) => set(e.target.value) });
     if (f.type === "range") {
@@ -392,36 +400,55 @@
     const choices = f.type === "select" ? f.choices.map((c) => [c, c])
       : f.type === "plugin" ? Z.plugins.filter((p) => !p.made).map((p) => [p.id, p.name]).sort((a, b) => a[1].localeCompare(b[1]))
       : [["", Z.settings.profiles.length ? "Pick a profile" : "Save a profile first"], ...Z.settings.profiles.map((p) => [p.name, p.name])];
-    const s = h("select", { onchange: (e) => set(e.target.value) }, ...choices.map(([v, words]) => h("option", { value: v }, words)));
+    const s = h("select", { onchange: (e) => { set(e.target.value); if (f.redraw) draw(); } }, ...choices.map(([v, words]) => h("option", { value: v }, words)));
     s.value = values[f.key];
     return s;
   }
 
   function block(kind, list, b, change, remove) {
-    const choose = h("select", { "aria-label": kind, onchange: (e) => { change(fresh(list, e.target.value)); draw(); } }, ...Object.entries(list).map(([id, d]) => h("option", { value: id }, d.label)));
-    choose.value = b.type;
+    const choose = h("select", { "aria-label": kind, onchange: (e) => { change(e.target.value ? fresh(list, e.target.value) : null); draw(); } });
+    if (kind === "Only if") choose.append(h("option", { value: "" }, "Anytime"));
+    const groups = new Map();
+    for (const [id, d] of Object.entries(list)) {
+      if (d.old && id !== b?.type) continue; // retired blocks only show in plugins that already use them
+      const name = d.old ? "Old" : d.group || "";
+      if (!groups.has(name)) { groups.set(name, name ? h("optgroup", { label: name }) : choose); if (name) choose.append(groups.get(name)); }
+      groups.get(name).append(h("option", { value: id }, d.label));
+    }
+    choose.value = b?.type || "";
     return h("div", { class: "blk " + kind[0].toLowerCase() }, h("div", {}, h("b", {}, kind), choose, ...(remove ? [h("button", { class: "rm", "aria-label": "Remove this then", onclick: remove }, "×")] : [])),
-      ...list[b.type].fields.map((f) => h("label", {}, h("span", {}, f.label), fieldInput(f, b.values))));
+      ...(b ? list[b.type].fields.filter((f) => !f.show || f.show(b.values)).map((f) => h("label", {}, h("span", {}, f.label), fieldInput(f, b.values))) : []));
   }
 
   function makerEditor() {
     const d = ui.draft, note = h("p", { class: "note", role: "status" });
     const say = (words, bad) => { note.textContent = words; note.classList.toggle("bad", !!bad); };
     const name = h("input", { class: "in", type: "text", maxLength: 30, value: d.name, placeholder: "Name your plugin", "aria-label": "Plugin name", style: "max-width:620px;margin-bottom:16px", oninput: (e) => (d.name = e.target.value) });
-    const needsMessage = ["message", "ping"].includes(d.when.type);
+    const aboutMessage = ["message", "kind", "ping"].includes(d.when.type), uses = (...types) => d.then.some((b) => types.includes(b.type));
+    const wordy = uses("notify", "note", "remind", "speak", "widget", "write");
+    const tips = [];
+    if (uses("hide", "highlight", "copy", "read") && !aboutMessage && d.when.type !== "key") tips.push("The message blocks need a “when” from the Messages list, or a shortcut while you point at a message.");
+    if (d.then.some((b) => b.values.how === "Only while it lasts") && !Z.whens[d.when.type].lasts) tips.push("“Only while it lasts” works with: clicking off Discord, not doing anything, opening a channel, and joining a call.");
+    if (uses("write")) tips.push("ZiftyCord types it but never sends it. Discord bans accounts that send messages by themselves, so you press Enter.");
+    if (wordy) tips.push("In any text you can use {time}, {date}, {from}, {message} and {count}.");
     return [
-      heading(d.id ? "Edit plugin" : "New plugin", "Choose what sets it off, then what happens."),
+      heading(d.id ? "Edit plugin" : "New plugin", "Choose what sets it off, then what happens.", side()),
       name,
       block("When", Z.whens, d.when, (b) => (d.when = b)),
+      h("div", { class: "arrow" }),
+      block("Only if", Z.ifs, d.only, (b) => { if (b) d.only = b; else delete d.only; }),
       ...d.then.flatMap((b, i) => [h("div", { class: "arrow" }),
         block("Then", Z.thens, b, (n) => (d.then[i] = n), d.then.length > 1 && (() => { d.then.splice(i, 1); draw(); }))]),
-      h("div", { class: "acts", style: "margin:14px 0 8px" }, ...(d.then.length < 5 ? [h("button", { class: "btn", onclick: () => { d.then.push(fresh(Z.thens, "sound")); draw(); } }, "Add another then")] : []),
+      h("div", { class: "acts", style: "margin:14px 0 8px" }, ...(d.then.length < 5 ? [h("button", { class: "btn", onclick: () => { d.then.push(fresh(Z.thens, "note")); draw(); } }, "Add another then")] : []),
         h("button", { class: "btn", onclick: () => {
           const all = document.querySelectorAll('[id^="message-content-"]');
-          Z.runThens({ then: d.then.map((b) => Z.cleanBlock(Z.thens, b)).filter((b) => !["profile", "plugin", "accent"].includes(b.type)) }, all[all.length - 1]);
-          say(d.then.some((b) => ["profile", "plugin", "accent"].includes(b.type)) ? "Tested! Switching and colour changes only happen for real once you save it." : "That's what it does!");
+          const real = ["profile", "plugin", "accent", "leave", "mute", "deafen", "goto", "website", "look", "write", "hide", "highlight", "remind"]; // these change things, so save them for real use
+          Z.runThens({ then: d.then.map((b) => Z.cleanBlock(Z.thens, b)).filter((b) => !real.includes(b.type)) }, { message: all[all.length - 1], fresh: true });
+          const look = d.then.filter((b) => b.type === "look").map((b) => Z.cleanBlock(Z.thens, b));
+          if (look.length) { const undo = []; for (const b of look) Z.thens.look.run({ ...b.values, how: "Only while it lasts" }, { id: "test", onOver: (fn) => undo.push(fn) }); setTimeout(() => undo.forEach((fn) => fn()), 3000); }
+          say(uses("look") ? "Showing you for 3 seconds." : uses(...real) ? "Save it to try that for real." : "That's what it does!");
         } }, "Test it")),
-      ...(d.then.some((b) => b.type === "highlight") && !needsMessage ? [h("p", {}, "Highlighting only works when the “when” is someone saying a word or pinging you.")] : []),
+      ...tips.map((words) => h("p", { style: "margin-bottom:8px" }, words)),
       note,
       h("div", { class: "acts" },
         h("button", { class: "btn go", onclick: () => {
@@ -448,7 +475,7 @@
         h("label", { style: "display:flex;gap:14px" }, h("span", { class: "t" }, h("b", {}, m.name), h("i", {}, Z.describeMade(m))), toggleSwitch(!!Z.settings.enabled[m.id], m.name, (v) => { Z.toggle(p, v); card.classList.toggle("on", v); })),
         h("div", { class: "acts" },
           h("button", { class: "btn", onclick: () => startDraft(m, m.id) }, "Edit"),
-          h("button", { class: "btn", onclick: async () => show(await Z.makePluginCode(m), false, `Here's the code for ${m.name}.`) }, "Share"),
+          h("button", { class: "btn", onclick: async () => { try { await show(await Z.makePluginCode(m), false, `Here's the code for ${m.name}.`); } catch (e) { say(e.message, true); } } }, "Share"),
           h("button", { class: "btn", onclick: () => show(Z.codeFor(m), true, `Here's the JavaScript for ${m.name}.`) }, "Show code"),
           h("button", { class: "btn", onclick: (e) => { if (sure) { Z.deleteMade(m.id); ui.note = `Deleted ${m.name}.`; draw(); } else { sure = true; e.target.textContent = "Really delete?"; } } }, "Delete")));
       card.style.setProperty("--i", i);
@@ -465,12 +492,12 @@
       } catch (e) { say(e.message, true); }
     };
     return [
-      heading("Plugin maker", "Make your own plugins. No coding needed."),
+      heading("Make a plugin", "Build your own tools for Discord. No coding needed.", side()),
       h("div", { class: "acts" }, h("button", { class: "btn go", onclick: () => startDraft() }, "New plugin")),
       note, out,
       h("div", { class: "grid" }, ...cards),
       h("h2", {}, cards.length ? "More ideas" : "Start with an idea"), h("p", {}, "Pick one, then change it however you like."),
-      h("div", { class: "ideas" }, ...IDEAS.map((m) => h("button", { onclick: () => startDraft(m) }, h("b", {}, m.name), Z.describeMade(Z.cleanMade(m))))),
+      h("div", { class: "ideas" }, ...IDEAS.map((m) => h("button", { onclick: () => startDraft(m) }, h("b", {}, m.name), m.about))),
       h("h2", {}, "Add a friend's plugin"), h("p", {}, "You'll see what it does first, and it starts switched off."),
       paste, preview, h("button", { class: "btn", onclick: check }, "Check code"),
     ];
@@ -504,7 +531,7 @@
       ...(mode === "solo" ? [h("div", { class: "shade", onclick: close })] : []),
       h("div", { class: "wrap", role: "dialog", "aria-label": "ZiftyCord" },
         h("aside", {}, h("b", {}, logo(30), "ZiftyCord"), ...Object.keys(pages).map((name) => {
-          const b = h("button", { onclick: () => { page = name; draw(); } }, icon(name), h("span", {}, name));
+          const b = h("button", { onclick: () => { page = name; ui.maker = false; draw(); } }, icon(name), h("span", {}, name));
           b.toggleAttribute("aria-current", name === page);
           return b;
         })), main));
@@ -571,7 +598,7 @@
     inside.append(h("style", {}, NEWS_STYLE), h("div", { class: Z.settings.motion ? "motion" : "" }, h("div", { class: "news", role: "dialog", "aria-modal": "true", "aria-label": "What's new in ZiftyCord" },
       h("div", { class: "hero" }, logo(72), h("div", {}, h("h1", {}, "What's new"), h("span", {}, "ZiftyCord " + Z.version))),
       h("ul", {}, ...Z.whatsNew.map(([title, words], i) => { const li = h("li", {}, h("b", {}, title), words); li.style.setProperty("--i", i); return li; })),
-      h("div", { class: "b" }, h("button", { onclick: () => { closeNews(); lookForSettings(); mode = slot ? "slot" : "solo"; page = Z.newsPage; draw(); } }, "Try it"), ok))));
+      h("div", { class: "b" }, h("button", { onclick: () => { closeNews(); lookForSettings(); mode = slot ? "slot" : "solo"; page = Z.newsPage; ui.maker = !!Z.newsMaker; draw(); } }, "Try it"), ok))));
     // Inside an open Discord settings window, so Discord doesn't steal the focus back
     (slot?.list.isConnected ? slot.box : document.documentElement).append(news);
     ok.focus();
@@ -656,7 +683,7 @@
     Z.setStyle("settings-list", NAV_STYLE);
     nav = h("div", { id: "zc-nav" }, h("h2", {}, logo(20), "ZiftyCord"),
       ...Object.keys(pages).map((name) => {
-        const b = h("button", { onclick: (e) => { e.stopPropagation(); page = name; mode = "slot"; draw(); } }, icon(name), name);
+        const b = h("button", { onclick: (e) => { e.stopPropagation(); page = name; ui.maker = false; mode = "slot"; draw(); } }, icon(name), name);
         b.dataset.page = name;
         return b;
       }), h("div", { class: "zc-line" }));

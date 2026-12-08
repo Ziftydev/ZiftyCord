@@ -132,7 +132,7 @@
 
   // Reads a code. Anything odd in it is thrown away, so a code can't do anything sneaky.
   Z.readCode = async function (text) {
-    if (/ZCP1-/.test(text)) throw new Error("That's a plugin code. Paste it on the Plugin maker page.");
+    if (/ZCP1-/.test(text)) throw new Error("That's a plugin code. Paste it in Plugins, under Make.");
     const data = await this.unpackCode("ZC1-", text, "That isn't a ZiftyCord code. They start with ZC1-");
     try {
       if (!Array.isArray(data.t) || !data.p || typeof data.p !== "object") throw new Error("wrong shape");
