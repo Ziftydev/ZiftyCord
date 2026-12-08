@@ -1,0 +1,412 @@
+// panel.js - Ziftycord's pages inside Discord's settings, and the code that starts everything.
+(() => {
+  const Z = Ziftycord;
+  let host, root, nav, page = "Plugins", mode = "", slot = null; // mode: "" closed, "slot" in settings, "solo" on its own
+  const ui = { search: "", category: "All" };
+
+  // Small helper: h("div", { class: "x" }, child, child)
+  const h = (tag, props = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k in el && k !== "list") el[k] = v;
+      else el.setAttribute(k, v);
+    }
+    el.append(...kids);
+    return el;
+  };
+
+  const ICONS = {
+    Plugins: "M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5",
+    Themes: "M3 17c3 0 2-4 5-4a3 3 0 0 1 0 6c-2 0-4 0-5-2zM10 13 19 3l2 2-9 10",
+    Colours: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z",
+    "Custom CSS": "M8 4c-3 0-2 3-2 5s-2 3-3 3c1 0 3 1 3 3s-1 5 2 5M16 4c3 0 2 3 2 5s2 3 3 3c-1 0-3 1-3 3s1 5-2 5",
+  };
+  const icon = (name) => {
+    const s = h("span", { class: "ico", "aria-hidden": "true" });
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })) svg.setAttribute(k, v);
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", ICONS[name]);
+    svg.append(p); s.append(svg);
+    return s;
+  };
+
+  // ---------- how the menu looks ----------
+  const STYLE = `
+    :host { all: initial; }
+    * { box-sizing: border-box; font-family: var(--font-primary, "gg sans"), "Segoe UI", system-ui, sans-serif; }
+    button, input, textarea, select { font-size: 14px; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+    .shade { position: absolute; inset: 0; background: #000a; }
+    .wrap { position: absolute; inset: 0; display: flex; color: var(--text-default, #dfe0e4); background: var(--pane, #1c1c21); overflow: hidden; --line: color-mix(in srgb, currentColor 11%, transparent); --lift: color-mix(in srgb, currentColor 5%, transparent); }
+    .solo .wrap { inset: 50% auto auto 50%; width: min(1060px, 94vw); height: min(740px, 90vh); margin: 0; translate: -50% -50%; border-radius: 16px; box-shadow: 0 30px 80px #000b; border: 1px solid #fff1; }
+    aside { width: 220px; padding: 26px 12px; border-right: 1px solid var(--line); display: none; flex-direction: column; gap: 2px; }
+    .solo aside { display: flex; }
+    aside b { padding: 0 10px 14px; font-size: 20px; letter-spacing: -.02em; }
+    aside button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; font-size: 15px; font-weight: 500; text-align: left; opacity: .72; }
+    aside button:hover { background: var(--lift); opacity: 1; }
+    aside button[aria-current] { background: color-mix(in srgb, var(--a) 22%, transparent); opacity: 1; }
+    .ico { display: inline-flex; }
+    main { flex: 1; min-width: 0; overflow: auto; padding: 34px 36px 60px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent; }
+    .top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+    .top > div { flex: 1; }
+    h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+    p { margin: 0; font-size: 14px; line-height: 1.45; opacity: .72; max-width: 62ch; }
+    .x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: none; font-size: 20px; line-height: 1; }
+    .x:hover { background: var(--lift); }
+    .bar { position: sticky; top: -34px; z-index: 2; padding: 12px 0; margin-bottom: 6px; background: var(--pane, #1c1c21); display: flex; flex-direction: column; gap: 12px; }
+    .find, .in, textarea, select { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--lift); transition: border-color .15s; }
+    .find:focus, .in:focus, textarea:focus { border-color: var(--a); outline: none; }
+    ::placeholder { color: inherit; opacity: .55; }
+    select option { color: #111; background: #fff; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { padding: 6px 12px; border: 0; border-radius: 8px; background: var(--lift); font-weight: 500; transition: background .15s; }
+    .chips button:hover { background: var(--line); }
+    .chips button[aria-pressed=true] { background: var(--a); color: var(--on-a); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; align-items: start; }
+    .card { border-radius: 12px; background: var(--lift); border: 1px solid transparent; transition: background .2s, border-color .2s, transform .2s; }
+    .card:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    .card.on { border-color: color-mix(in srgb, var(--a) 65%, transparent); background: color-mix(in srgb, var(--a) 10%, transparent); }
+    .card > label { display: flex; gap: 14px; padding: 14px 16px; cursor: pointer; min-height: 76px; }
+    .card span.t { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+    .card b { display: block; font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+    .card i { font-style: normal; opacity: .72; }
+    .opts { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s; }
+    .on .opts { grid-template-rows: 1fr; }
+    .opts > div { overflow: hidden; visibility: hidden; }
+    .on .opts > div { visibility: visible; }
+    .opts label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px 12px; font-size: 13px; }
+    .opts .in, .opts select { width: 55%; padding: 6px 10px; }
+    .sw { appearance: none; flex: none; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: color-mix(in srgb, currentColor 28%, transparent); position: relative; cursor: pointer; transition: background .2s; }
+    .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px #0005; transition: left .25s cubic-bezier(.3,1.6,.5,1), width .15s; }
+    .sw:active::after { width: 22px; }
+    .sw:checked { background: var(--a); }
+    .sw:checked::after { left: 19px; }
+    .sw:checked:active::after { left: 15px; }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 0; background: var(--line); font-weight: 600; transition: filter .15s, transform .1s; }
+    .btn:hover { filter: brightness(1.25); } .btn:active { transform: scale(.97); }
+    .btn.go { background: var(--a); color: var(--on-a); }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+    .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 26px; }
+    .preset { padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; text-align: left; transition: transform .2s, border-color .2s; background: none; }
+    .preset:hover { transform: translateY(-3px); }
+    .preset[aria-pressed=true] { border-color: var(--a); }
+    .preset span { display: block; height: 84px; position: relative; }
+    .preset em { position: absolute; font-style: normal; border-radius: 4px; }
+    .preset b { position: absolute; left: 12px; bottom: 9px; font-size: 14px; }
+    .rows { max-width: 560px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15px; min-height: 56px; }
+    .row:last-child { border: 0; } .row .in { width: 220px; }
+    input[type=color] { width: 46px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+    input[type=range] { accent-color: var(--a); width: 180px; } .opts input[type=range] { width: 55%; }
+    textarea { height: calc(100% - 100px); min-height: 320px; resize: vertical; font: 14px/1.6 Consolas, monospace; tab-size: 2; }
+    .empty { padding: 46px 20px; text-align: center; border: 2px dashed var(--line); border-radius: 14px; font-size: 15px; line-height: 1.5; grid-column: 1 / -1; }
+    .motion .enter { animation: up .35s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 22ms); }
+    .motion.solo .wrap { animation: pop .28s cubic-bezier(.2,1.2,.4,1); } .motion.solo .shade { animation: fade .2s; }
+    @keyframes up { from { opacity: 0; transform: translateY(12px); } }
+    @keyframes pop { from { opacity: 0; scale: .95; } }
+    @keyframes fade { from { opacity: 0; } }
+    .frame:not(.motion) * { transition: none !important; animation: none !important; }
+    @media (max-width: 800px) { main { padding: 24px 18px 40px; } .solo aside { width: 64px; } aside b, aside button span:last-child { display: none; } }
+  `;
+
+  // The section inside Discord's own settings list.
+  const NAV_STYLE = `
+    #zc-nav { font-family: var(--font-primary, "gg sans"), sans-serif; color: var(--text-default, #dfe0e4); padding-bottom: 8px; flex: none; }
+    #zc-nav .zc-line { height: 1px; margin: 8px 8px 0; background: color-mix(in srgb, currentColor 13%, transparent); }
+    #zc-nav h2 { margin: 0; padding: 14px 8px 8px; font: 500 14px/18px var(--font-primary, sans-serif); opacity: .72; }
+    #zc-nav button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; margin-bottom: 4px; padding: 0 8px; border-radius: 8px; cursor: pointer; font: 500 16px/20px var(--font-primary, sans-serif); opacity: .68; }
+    #zc-nav button:hover { opacity: 1; background: color-mix(in srgb, currentColor 7%, transparent); }
+    #zc-nav button:focus-visible { outline: 2px solid var(--brand-500, #5865f2); }
+    #zc-nav button[aria-current] { opacity: 1; background: color-mix(in srgb, currentColor 13%, transparent); }
+    #zc-nav .ico { display: inline-flex; }
+    .zc-busy :is([aria-current="page"], [aria-selected="true"], [class*="selected"]):not(#zc-nav *) { background: transparent !important; }
+  `;
+
+  function paint() {
+    const t = Z.settings.theme;
+    Z.applyTheme();
+    const accent = t.on ? t.accent : "#7c83ff";
+    const n = parseInt(accent.slice(1), 16);
+    const bright = ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 140;
+    host.style.setProperty("--a", accent);
+    host.style.setProperty("--on-a", bright ? "#111" : "#fff");
+  }
+  const setTheme = (changes) => { Object.assign(Z.settings.theme, changes); paint(); Z.save(); };
+
+  // ---------- pages ----------
+  const toggleSwitch = (checked, label, onchange) =>
+    h("input", { type: "checkbox", class: "sw", role: "switch", checked, "aria-label": label, onchange: (e) => onchange(e.target.checked) });
+
+  const heading = (title, text) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), h("p", {}, text)),
+    h("button", { class: "x", "aria-label": "Close", onclick: close }, "×"));
+
+  function optionInput(p, o) {
+    const value = Z.option(p, o.key), change = (e) => Z.setOption(p, o.key, e.target.value);
+    if (o.type === "select") {
+      const s = h("select", { onchange: change }, ...o.choices.map((c) => h("option", { value: c }, c)));
+      s.value = value;
+      return s;
+    }
+    if (o.type === "range") return h("input", { type: "range", min: o.min, max: o.max, step: o.step || 1, value, onchange: change });
+    if (o.type === "color") return h("input", { type: "color", value, onchange: change });
+    return h("input", { type: "text", class: "in", value, onchange: change });
+  }
+
+  function pluginCard(p, i) {
+    const on = () => !!Z.settings.enabled[p.id];
+    const card = h("div", { class: "card enter" + (on() ? " on" : "") },
+      h("label", {}, h("span", { class: "t" }, h("b", {}, p.name), h("i", {}, p.description || "")),
+        toggleSwitch(on(), p.name, (v) => { Z.toggle(p, v); card.classList.toggle("on", v); })),
+      ...(p.options ? [h("div", { class: "opts" }, h("div", {}, ...p.options.map((o) => h("label", {}, o.label, optionInput(p, o)))))] : []));
+    card.style.setProperty("--i", Math.min(i, 14));
+    return card;
+  }
+
+  const pages = {
+    Plugins() {
+      const cats = ["All", "On", ...new Set(Z.plugins.map((p) => p.category || "Mine"))];
+      const grid = h("div", { class: "grid" });
+      const fill = () => {
+        const q = ui.search.toLowerCase();
+        const list = Z.plugins.filter((p) =>
+          (ui.category === "All" || (ui.category === "On" ? Z.settings.enabled[p.id] : (p.category || "Mine") === ui.category)) &&
+          (p.name + " " + p.description).toLowerCase().includes(q));
+        grid.replaceChildren(...list.map(pluginCard));
+        if (!list.length) grid.append(h("div", { class: "empty" }, ui.category === "On" && !q ? "Nothing is on yet. Switch some plugins on and they'll show up here." : "No plugins match that. Try another word."));
+      };
+      const chips = h("div", { class: "chips" }, ...cats.map((c) => h("button", {
+        "aria-pressed": String(c === ui.category),
+        onclick: (e) => { ui.category = c; for (const b of chips.children) b.setAttribute("aria-pressed", String(b === e.target)); fill(); },
+      }, c)));
+      fill();
+      return [
+        heading("Plugins", `${Z.plugins.length} plugins. Switch one on and it works straight away.`),
+        h("div", { class: "bar" }, h("input", { class: "find", type: "search", placeholder: "Search plugins", "aria-label": "Search plugins", value: ui.search, oninput: (e) => { ui.search = e.target.value; fill(); } }), chips),
+        grid,
+        h("div", { class: "acts", style: "margin-top:24px" },
+          h("button", { class: "btn", onclick: () => ZiftycordNative.open("plugins") }, "Open plugins folder"),
+          h("button", { class: "btn", onclick: () => { for (const p of Z.plugins) if (Z.settings.enabled[p.id]) Z.toggle(p, false); draw(); } }, "Turn all off"),
+          h("button", { class: "btn", onclick: () => location.reload() }, "Reload Discord")),
+      ];
+    },
+
+    Themes() {
+      const grid = h("div", { class: "grid" }, ...Z.themeFiles.map((f, i) => {
+        const on = () => !!Z.settings.themes[f.file];
+        const card = h("div", { class: "card enter" + (on() ? " on" : "") }, h("label", {},
+          h("span", { class: "t" }, h("b", {}, f.name), h("i", {}, [f.author && "by " + f.author, f.description].filter(Boolean).join(". ") || f.file)),
+          toggleSwitch(on(), f.name, (v) => {
+            Z.settings.themes[f.file] = v;
+            if (v) setTheme({ on: false }); // so your Colours don't fight with the theme
+            Z.applyThemeFiles(); Z.save(); card.classList.toggle("on", v);
+          })));
+        card.style.setProperty("--i", Math.min(i, 14));
+        return card;
+      }));
+      if (!Z.themeFiles.length) grid.append(h("div", { class: "empty" }, "No themes yet. Download one from betterdiscord.app/themes, then drop the .css file in your themes folder. It shows up here by itself."));
+      return [
+        heading("Themes", "BetterDiscord themes work here. Switching one on turns off your own Colours so they don't clash."),
+        h("div", { class: "acts" }, h("button", { class: "btn go", onclick: () => ZiftycordNative.open("themes") }, "Open themes folder")),
+        grid,
+      ];
+    },
+
+    Colours() {
+      const t = Z.settings.theme;
+      const row = (label, control) => h("label", { class: "row" }, h("span", {}, label), control);
+      const colour = (key) => h("input", { type: "color", value: t[key], oninput: (e) => setTheme({ [key]: e.target.value, on: true }) });
+      const range = (key, min, max) => h("input", { type: "range", min, max, value: t[key], oninput: (e) => setTheme({ [key]: +e.target.value }) });
+      const status = h("p", { role: "status" });
+      const file = h("input", { type: "file", accept: "image/*", hidden: true, onchange: (e) => e.target.files[0] && pickImage(e.target.files[0]).catch(() => (status.textContent = "That file isn't a picture I can open. Try a PNG or JPG.")) });
+      const presets = h("div", { class: "presets" }, ...Object.entries(Z.presets).map(([name, [accent, bg, text]], i) => {
+        const bit = (css) => { const e = h("em"); e.style.cssText = css; return e; };
+        const pic = h("span", {}, bit(`left:12px;top:14px;width:44px;height:7px;background:${accent}`), bit(`left:12px;top:27px;width:78px;height:5px;background:${text};opacity:.5`), bit(`left:12px;top:38px;width:60px;height:5px;background:${text};opacity:.3`), bit(`right:12px;top:14px;width:20px;height:20px;border-radius:50%;background:${accent}`), h("b", {}, name));
+        pic.style.cssText = `background:${bg};color:${text}`;
+        const b = h("button", { class: "preset enter", "aria-pressed": String(t.on && t.accent === accent && t.bg === bg), onclick: () => { setTheme({ accent, bg, text, on: true }); draw(); } }, pic);
+        b.style.setProperty("--i", i);
+        return b;
+      }));
+      return [
+        heading("Colours", "Pick a set, or mix your own."),
+        presets,
+        h("div", { class: "rows" },
+          row("Use my colours", toggleSwitch(t.on, "Use my colours", (on) => setTheme({ on }))),
+          row("Accent", colour("accent")), row("Background", colour("bg")), row("Text", colour("text")),
+          row("Font", h("input", { class: "in", type: "text", value: t.font, placeholder: "e.g. Comic Sans MS", onchange: (e) => setTheme({ font: e.target.value.trim() }) })),
+          row("Roundness", range("round", 0, 20)),
+          h("div", { class: "row" }, h("span", {}, "Background picture"), h("span", {}, h("button", { class: "btn", onclick: () => file.click() }, t.image ? "Change" : "Choose"), " ",
+            ...(t.image ? [h("button", { class: "btn", onclick: () => { setTheme({ image: "" }); draw(); } }, "Remove")] : []), file)),
+          ...(t.image ? [row("Picture dimness", range("dim", 20, 95))] : []),
+          row("Menu animations", toggleSwitch(Z.settings.motion, "Menu animations", (v) => { Z.settings.motion = v; Z.save(); root.querySelector(".frame").classList.toggle("motion", v); })),
+          status),
+      ];
+    },
+
+    "Custom CSS"() {
+      return [
+        heading("Custom CSS", "Type CSS here and Discord changes as you type."),
+        h("textarea", { spellcheck: false, value: Z.settings.css, "aria-label": "Custom CSS", placeholder: '[id^="message-content-"] {\n  font-size: 18px;\n}', oninput: (e) => { Z.settings.css = e.target.value; Z.applyCSS(); Z.save(); } }),
+      ];
+    },
+  };
+
+  // Shrinks a picture so the settings file stays small.
+  async function pickImage(file) {
+    const pic = await createImageBitmap(file);
+    const scale = Math.min(1, 1920 / pic.width);
+    const c = h("canvas", { width: Math.round(pic.width * scale), height: Math.round(pic.height * scale) });
+    c.getContext("2d").drawImage(pic, 0, 0, c.width, c.height);
+    setTheme({ image: c.toDataURL("image/jpeg", 0.85), on: true });
+    draw();
+  }
+
+  // ---------- showing and hiding ----------
+  function draw() {
+    root.querySelector(".frame")?.remove();
+    for (const b of nav.querySelectorAll("button")) b.toggleAttribute("aria-current", mode === "slot" && b.dataset.page === page);
+    slot?.sidebar.classList.toggle("zc-busy", mode === "slot");
+    if (!mode) { host.remove(); return; }
+    const main = h("main", {}, ...pages[page]());
+    const frame = h("div", { class: "frame " + mode + (Z.settings.motion ? " motion" : "") },
+      ...(mode === "solo" ? [h("div", { class: "shade", onclick: close })] : []),
+      h("div", { class: "wrap", role: "dialog", "aria-label": "Ziftycord" },
+        h("aside", {}, h("b", {}, "Ziftycord"), ...Object.keys(pages).map((name) => {
+          const b = h("button", { onclick: () => { page = name; draw(); } }, icon(name), h("span", {}, name));
+          b.toggleAttribute("aria-current", name === page);
+          return b;
+        })), main));
+    root.append(frame);
+    place();
+  }
+
+  // Puts our page exactly over the right-hand side of Discord's settings.
+  function place() {
+    const s = host.style;
+    s.position = "fixed"; s.display = "block"; s.zIndex = mode === "solo" ? "9999" : "50";
+    if (mode === "solo") {
+      s.inset = "0"; s.width = s.height = "auto"; s.setProperty("--pane", "var(--background-surface-high, #1c1c21)");
+      if (host.parentNode !== document.documentElement) document.documentElement.append(host);
+      return;
+    }
+    if (!slot?.box.isConnected) return;
+    if (host.parentNode !== slot.box) slot.box.append(host);
+    const b = slot.box.getBoundingClientRect(), side = slot.sidebar.getBoundingClientRect();
+    s.inset = "auto"; s.left = side.right + "px"; s.top = b.top + "px"; s.width = b.right - side.right + "px"; s.height = b.height + "px";
+    s.borderRadius = "0 8px 8px 0"; s.overflow = "hidden";
+    const now = host.getBoundingClientRect(); // fix the position if Discord has moved or scaled its window
+    if (Math.abs(now.left - side.right) > 1) s.left = side.right * 2 - now.left + "px";
+    if (Math.abs(now.top - b.top) > 1) s.top = b.top * 2 - now.top + "px";
+    let bg = "";
+    for (let el = slot.sidebar; el && !bg; el = el.parentElement) {
+      const c = getComputedStyle(el).backgroundColor;
+      if (/^rgb\(/.test(c) || (/^(color|oklab|oklch|lab|lch)\(/.test(c) && !c.includes("/"))) bg = c;
+    }
+    s.setProperty("--pane", bg || "var(--background-surface-high, #1c1c21)");
+  }
+
+  function close() {
+    const was = mode;
+    mode = "";
+    const box = slot?.box;
+    draw();
+    if (was === "slot" && box) {
+      const x = box.querySelector('[aria-label="Close"]') || box.closest('[role="dialog"]')?.querySelector('[aria-label="Close"]');
+      if (x) x.click();
+      else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true }));
+    }
+  }
+
+  // ---------- finding Discord's settings ----------
+  const withText = (text) => {
+    const found = document.evaluate(`//*[normalize-space(text())="${text}"]`, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+    const out = [];
+    for (let i = 0; i < found.snapshotLength; i++) if (!found.snapshotItem(i).closest('[id^="message-content-"]') && found.snapshotItem(i).getClientRects().length) out.push(found.snapshotItem(i));
+    return out;
+  };
+  const childHolding = (parent, el) => { while (el && el.parentElement !== parent) el = el.parentElement; return el; };
+
+  function findSettings() {
+    const bottom = withText("Voice & Video");
+    if (!bottom.length) return null;
+    const top = ["Data & Privacy", "Notifications", "Privacy & Safety"].flatMap(withText);
+    let list = null;
+    for (const a of top) for (const b of bottom) {
+      let el = a;
+      while (el && !el.contains(b)) el = el.parentElement;
+      if (el && el.clientWidth < 420 && (!list || list.contains(el))) list = el;
+    }
+    if (!list) return null;
+    // Climb until there's a wide box with room for a page beside the list.
+    let sidebar = list, box = list.parentElement;
+    while (box && box !== document.body && box.getBoundingClientRect().right - sidebar.getBoundingClientRect().right < 400) { sidebar = box; box = box.parentElement; }
+    if (!box || box === document.documentElement || box === document.body) return null;
+    const billing = withText("Billing").map((el) => childHolding(list, el)).find(Boolean);
+    return { list, sidebar, box, before: billing || childHolding(list, bottom.find((b) => list.contains(b))) };
+  }
+
+  function lookForSettings() {
+    if (slot?.list.isConnected && nav.isConnected && nav.getClientRects().length) { if (mode === "slot") place(); return; }
+    slot?.sidebar.classList.remove("zc-busy");
+    slot = findSettings();
+    if (slot) slot.list.insertBefore(nav, slot.before);
+    else nav.remove();
+    if (mode === "slot") { if (!slot || !slot.box.contains(host)) { mode = ""; draw(); } else place(); }
+  }
+
+  // ---------- keys ----------
+  // Stops Discord grabbing what you type in the menu and putting it in chat.
+  for (const type of ["keydown", "keypress", "keyup", "paste"]) {
+    window.addEventListener(type, (e) => {
+      if (!host) return;
+      if (type === "keydown" && e.altKey && e.code === "KeyZ") {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.shiftKey) { // emergency: switch everything off
+          for (const p of Z.plugins) Z.toggle(p, false);
+          Z.settings.themes = {}; Z.settings.css = ""; Z.settings.theme.on = false;
+          Z.applyThemeFiles(); Z.applyCSS(); paint(); Z.save(); if (mode) draw();
+          return;
+        }
+        lookForSettings();
+        mode = mode ? "" : slot ? "slot" : "solo";
+        draw();
+        return;
+      }
+      if (type === "keydown" && e.key === "Escape" && mode === "solo") { e.stopImmediatePropagation(); close(); return; }
+      if (e.composedPath().includes(host) && e.key !== "Escape") e.stopImmediatePropagation();
+    }, true);
+  }
+
+  // ---------- start ----------
+  function boot() {
+    Z.load();
+    host = h("div", { id: "ziftycord" });
+    root = host.attachShadow({ mode: "open" });
+    root.append(h("style", {}, STYLE));
+    Z.setStyle("settings-list", NAV_STYLE);
+    nav = h("div", { id: "zc-nav" }, h("h2", {}, "Ziftycord"),
+      ...Object.keys(pages).map((name) => {
+        const b = h("button", { onclick: (e) => { e.stopPropagation(); page = name; mode = "slot"; draw(); } }, icon(name), name);
+        b.dataset.page = name;
+        return b;
+      }), h("div", { class: "zc-line" }));
+    paint();
+    Z.applyCSS();
+    Z.onThemesChanged = () => { if (mode && page === "Themes") draw(); };
+    Z.gotThemes(ZiftycordNative.themes || []);
+    for (const p of Z.plugins) if (Z.settings.enabled[p.id]) Z.start(p);
+
+    // Clicking any of Discord's own settings hides our page.
+    document.addEventListener("click", (e) => {
+      if (mode === "slot" && slot?.sidebar.contains(e.target) && !nav.contains(e.target)) { mode = ""; draw(); }
+    }, true);
+    let timer = null;
+    new MutationObserver(() => (timer ??= setTimeout(() => { timer = null; lookForSettings(); }, 120)))
+      .observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", () => mode && place());
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

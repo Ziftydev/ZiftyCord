@@ -1,0 +1,30 @@
+# Builds Ziftycord.exe and puts it on the Releases page.
+# To make a new release: change the number in VERSION and push to main.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Test and build
+        run: |
+          go test ./...
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o Ziftycord.exe .
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(tr -d '[:space:]' < VERSION)"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already out, nothing to do"; exit 0; fi
+          gh release create "$tag" Ziftycord.exe --target "$GITHUB_SHA" --title "Ziftycord ${tag#v}" --generate-notes
