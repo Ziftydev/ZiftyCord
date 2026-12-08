@@ -17,6 +17,7 @@ log("loader started, electron", process.versions.electron);
 const WORLD = 999;
 const pluginDir = path.join(__dirname, "plugins");
 const themeDir = path.join(__dirname, "themes");
+const soundDir = path.join(__dirname, "sounds");
 const settingsFile = path.join(__dirname, "settings.json");
 
 const originOf = (url) => { try { return new URL(url).origin; } catch { return ""; } };
@@ -25,7 +26,7 @@ const isDiscord = (contents) => /^https:\/\/((ptb|canary)\.)?discord\.com$/.test
 function modFileNames() {
   let plugins = [];
   try { plugins = fs.readdirSync(pluginDir).filter((f) => f.endsWith(".js")).sort(); } catch {}
-  return ["core.js", "logo.js", "theme.js", ...plugins.map((f) => path.join("plugins", f)), "panel.js"];
+  return ["core.js", "logo.js", "background.js", "theme.js", ...plugins.map((f) => path.join("plugins", f)), "panel.js"];
 }
 
 function readThemes() {
@@ -38,6 +39,20 @@ function readThemes() {
       } catch { return []; }
     });
   } catch { return []; }
+}
+
+// Your own sounds: type, click, enter or delete (.mp3, .wav or .ogg) in the sounds folder.
+function readSounds() {
+  const out = {};
+  try {
+    fs.mkdirSync(soundDir, { recursive: true });
+    for (const file of fs.readdirSync(soundDir)) {
+      const name = file.toLowerCase().match(/^(type|click|enter|delete)\.(mp3|wav|ogg)$/)?.[1];
+      const full = path.join(soundDir, file);
+      if (name && fs.statSync(full).size < 1e6) out[name] = fs.readFileSync(full).toString("base64");
+    }
+  } catch (err) { log("PROBLEM reading sounds", err); }
+  return out;
 }
 
 // When a theme is added to the folder, show it in Discord straight away.
@@ -104,6 +119,7 @@ function bridgeCode() {
       load: () => (${JSON.stringify(saved)}),
       save: (settings) => send({ type: "save", json: JSON.stringify(settings) }),
       themes: ${JSON.stringify(readThemes())},
+      sounds: ${JSON.stringify(readSounds())},
       open: (what) => send({ type: "open", what }),
       openFiles: () => send({ type: "open", what: "plugins" }),
       next: () => new Promise((done) => { if (queue.length) done(queue.shift()); else wake = done; }),
@@ -129,7 +145,7 @@ async function inject(contents, when) {
     for (;;) {
       const msg = await run("ZiftycordNative.next()");
       if (msg?.type === "save") fs.writeFileSync(settingsFile, JSON.stringify(JSON.parse(msg.json), null, 2));
-      else if (msg?.type === "open") shell.openPath(msg.what === "themes" ? themeDir : pluginDir);
+      else if (msg?.type === "open") shell.openPath({ themes: themeDir, sounds: soundDir }[msg.what] || pluginDir);
       else break;
     }
   } catch (err) {

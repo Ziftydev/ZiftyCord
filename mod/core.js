@@ -6,7 +6,7 @@ const Ziftycord = {
   running: new Map(), // plugin id -> list of clean-up functions
 
   settings: {
-    theme: { on: true, accent: "#8b7cff", bg: "#14131c", text: "#e9e7f5", image: "", dim: 70, font: "", round: 8 },
+    theme: { on: true, accent: "#8b7cff", bg: "#14131c", text: "#e9e7f5", image: "", effect: "None", dim: 70, font: "", round: 8 },
     css: "",
     enabled: {}, // plugin id -> true/false
     options: {}, // plugin id -> { optionKey: value }

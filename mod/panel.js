@@ -69,6 +69,9 @@
     .chips button:hover { background: var(--line); }
     .chips button[aria-pressed=true] { background: var(--a); color: var(--on-a); }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; align-items: start; }
+    .feat { display: flex; align-items: center; gap: 20px; margin-bottom: 12px; padding: 24px 26px; border-radius: 16px; color: #fff; background: radial-gradient(120% 160% at 100% 100%, #1f6fe8, transparent 60%), radial-gradient(120% 160% at 0 0, #7a22e8, #14082e 75%); }
+    .feat[hidden] { display: none; } .feat .t { flex: 1; } .feat small { font-size: 13px; opacity: .85; } .feat b { display: block; margin: 2px 0; font-size: 22px; letter-spacing: -.02em; } .feat i { font-style: normal; font-size: 14px; }
+    .feat .sw { background: #fff5; } .feat .sw:checked { background: #3ddc84; }
     .card { border-radius: 12px; background: var(--lift); border: 1px solid transparent; transition: background .2s, border-color .2s, transform .2s; }
     .card:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
     .card.on { border-color: color-mix(in srgb, var(--a) 65%, transparent); background: color-mix(in srgb, var(--a) 10%, transparent); }
@@ -155,6 +158,7 @@
       return s;
     }
     if (o.type === "range") return h("input", { type: "range", min: o.min, max: o.max, step: o.step || 1, value, onchange: change });
+    if (o.type === "button") return h("button", { class: "btn", type: "button", onclick: (e) => { e.preventDefault(); o.run(); } }, o.text);
     if (o.type === "color") return h("input", { type: "color", value, onchange: change });
     return h("input", { type: "text", class: "in", value, onchange: change });
   }
@@ -163,7 +167,7 @@
     const on = () => !!Z.settings.enabled[p.id];
     const card = h("div", { class: "card enter" + (on() ? " on" : "") },
       h("label", {}, h("span", { class: "t" }, h("b", {}, p.name), h("i", {}, p.description || "")),
-        toggleSwitch(on(), p.name, (v) => { Z.toggle(p, v); card.classList.toggle("on", v); })),
+        toggleSwitch(on(), p.name, (v) => { Z.toggle(p, v); card.classList.toggle("on", v); const f = root.querySelector(`.feat .sw[aria-label="Featured: ${p.name}"]`); if (f) f.checked = v; })),
       ...(p.options ? [h("div", { class: "opts" }, h("div", {}, ...p.options.map((o) => h("label", {}, o.label, optionInput(p, o)))))] : []));
     card.style.setProperty("--i", Math.min(i, 14));
     return card;
@@ -173,11 +177,18 @@
     Plugins() {
       const cats = ["All", "On", ...new Set(Z.plugins.map((p) => p.category || "Mine"))];
       const grid = h("div", { class: "grid" });
+      // A different featured plugin every day
+      const picks = Z.featured.map((id) => Z.plugins.find((p) => p.id === id)).filter(Boolean);
+      const pick = picks[Math.floor(Date.now() / 864e5) % picks.length];
+      const featured = h("div", { class: "feat enter", hidden: !pick });
+      if (pick) featured.append(h("span", { class: "t" }, h("small", {}, "Featured today"), h("b", {}, pick.name), h("i", {}, pick.description)),
+        toggleSwitch(!!Z.settings.enabled[pick.id], "Featured: " + pick.name, (v) => { Z.toggle(pick, v); fill(); }));
       const fill = () => {
         const q = ui.search.toLowerCase();
         const list = Z.plugins.filter((p) =>
           (ui.category === "All" || (ui.category === "On" ? Z.settings.enabled[p.id] : (p.category || "Mine") === ui.category)) &&
           (p.name + " " + p.description).toLowerCase().includes(q));
+        featured.hidden = !!q || ui.category !== "All";
         grid.replaceChildren(...list.map(pluginCard));
         if (!list.length) grid.append(h("div", { class: "empty" }, ui.category === "On" && !q ? "Nothing is on yet. Switch some plugins on and they'll show up here." : "No plugins match that. Try another word."));
       };
@@ -189,6 +200,7 @@
       return [
         heading("Plugins", `${Z.plugins.length} plugins. Switch one on and it works straight away.`),
         h("div", { class: "bar" }, h("input", { class: "find", type: "search", placeholder: "Search plugins", "aria-label": "Search plugins", value: ui.search, oninput: (e) => { ui.search = e.target.value; fill(); } }), chips),
+        featured,
         grid,
         h("div", { class: "acts", style: "margin-top:24px" },
           h("button", { class: "btn", onclick: () => ZiftycordNative.open("plugins") }, "Open plugins folder"),
@@ -224,7 +236,7 @@
       const colour = (key) => h("input", { type: "color", value: t[key], oninput: (e) => setTheme({ [key]: e.target.value, on: true }) });
       const range = (key, min, max) => h("input", { type: "range", min, max, value: t[key], oninput: (e) => setTheme({ [key]: +e.target.value }) });
       const status = h("p", { role: "status" });
-      const file = h("input", { type: "file", accept: "image/*", hidden: true, onchange: (e) => e.target.files[0] && pickImage(e.target.files[0]).catch(() => (status.textContent = "That file isn't a picture I can open. Try a PNG or JPG.")) });
+      const file = h("input", { type: "file", accept: "image/*", hidden: true, onchange: (e) => e.target.files[0] && pickImage(e.target.files[0]).catch(() => (status.textContent = "I can't use that one. Try a PNG, JPG or a GIF under 6 MB.")) });
       const presets = h("div", { class: "presets" }, ...Object.entries(Z.presets).map(([name, [accent, bg, text]], i) => {
         const bit = (css) => { const e = h("em"); e.style.cssText = css; return e; };
         const pic = h("span", {}, bit(`left:12px;top:14px;width:44px;height:7px;background:${accent}`), bit(`left:12px;top:27px;width:78px;height:5px;background:${text};opacity:.5`), bit(`left:12px;top:38px;width:60px;height:5px;background:${text};opacity:.3`), bit(`right:12px;top:14px;width:20px;height:20px;border-radius:50%;background:${accent}`), h("b", {}, name));
@@ -241,9 +253,14 @@
           row("Accent", colour("accent")), row("Background", colour("bg")), row("Text", colour("text")),
           row("Font", h("input", { class: "in", type: "text", value: t.font, placeholder: "e.g. Comic Sans MS", onchange: (e) => setTheme({ font: e.target.value.trim() }) })),
           row("Roundness", range("round", 0, 20)),
-          h("div", { class: "row" }, h("span", {}, "Background picture"), h("span", {}, h("button", { class: "btn", onclick: () => file.click() }, t.image ? "Change" : "Choose"), " ",
+          h("div", { class: "row" }, h("span", {}, "Background picture or GIF"), h("span", {}, h("button", { class: "btn", onclick: () => file.click() }, t.image ? "Change" : "Choose"), " ",
             ...(t.image ? [h("button", { class: "btn", onclick: () => { setTheme({ image: "" }); draw(); } }, "Remove")] : []), file)),
-          ...(t.image ? [row("Picture dimness", range("dim", 20, 95))] : []),
+          row("Moving background", (() => {
+            const s = h("select", { class: "in", onchange: (e) => { setTheme({ effect: e.target.value, on: true }); draw(); } }, ...["None", ...Object.keys(Z.effects)].map((n) => h("option", { value: n }, n)));
+            s.value = t.effect;
+            return s;
+          })()),
+          ...(t.image || t.effect !== "None" ? [row("Background dimness", range("dim", 20, 95))] : []),
           row("Menu animations", toggleSwitch(Z.settings.motion, "Menu animations", (v) => { Z.settings.motion = v; Z.save(); root.querySelector(".frame").classList.toggle("motion", v); })),
           status),
       ];
@@ -260,6 +277,13 @@
   // Shrinks a picture so the settings file stays small.
   async function pickImage(file) {
     const pic = await createImageBitmap(file);
+    if (/gif|webp|apng/.test(file.type)) { // keep it moving
+      if (file.size > 6e6) throw new Error("too big");
+      const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+      setTheme({ image: url, on: true });
+      draw();
+      return;
+    }
     const scale = Math.min(1, 1920 / pic.width);
     const c = h("canvas", { width: Math.round(pic.width * scale), height: Math.round(pic.height * scale) });
     c.getContext("2d").drawImage(pic, 0, 0, c.width, c.height);

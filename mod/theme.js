@@ -13,8 +13,9 @@ Ziftycord.presets = {
 
 Ziftycord.applyTheme = function () {
   const t = this.settings.theme;
+  this.applyBackground();
   if (!t.on) return this.setStyle("theme", "");
-  const alpha = t.image ? t.dim : 100;
+  const alpha = t.image || t.effect !== "None" ? t.dim : 100;
 
   // Mix a little text colour into the background to get lighter/darker layers.
   const layer = (pct) => `color-mix(in srgb, ${t.bg}, ${t.text} ${pct}%)`;
@@ -85,8 +86,8 @@ Ziftycord.applyTheme = function () {
     const safe = t.font.replace(/["\\;{}<>]/g, "");
     css += `html { --font-primary: "${safe}", sans-serif !important; --font-display: "${safe}", sans-serif !important; }\n`;
   }
-  if (t.image) {
-    css += `html { background: ${t.bg} url("${t.image}") center / cover fixed !important; }
+  if (alpha < 100) {
+    css += `html { background-color: ${t.bg} !important; }
       body, #app-mount, #app-mount > [class*="appAsidePanelWrapper"], #app-mount [class^="app_"], #app-mount [class^="layers_"], #app-mount [class^="bg_"] { background: transparent !important; }\n`;
   }
   this.setStyle("theme", css);
