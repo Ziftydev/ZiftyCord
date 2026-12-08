@@ -32,6 +32,8 @@
     return s;
   };
 
+  const logo = (size) => h("img", { class: "logo", src: Z.logo || "", alt: "", width: size, height: size, draggable: false });
+
   // ---------- how the menu looks ----------
   const STYLE = `
     :host { all: initial; }
@@ -44,7 +46,8 @@
     .solo .wrap { inset: 50% auto auto 50%; width: min(1060px, 94vw); height: min(740px, 90vh); margin: 0; translate: -50% -50%; border-radius: 16px; box-shadow: 0 30px 80px #000b; border: 1px solid #fff1; }
     aside { width: 220px; padding: 26px 12px; border-right: 1px solid var(--line); display: none; flex-direction: column; gap: 2px; }
     .solo aside { display: flex; }
-    aside b { padding: 0 10px 14px; font-size: 20px; letter-spacing: -.02em; }
+    .logo { flex: none; border-radius: 22%; }
+    aside b { display: flex; align-items: center; gap: 10px; padding: 0 10px 18px; font-size: 20px; letter-spacing: -.02em; }
     aside button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; font-size: 15px; font-weight: 500; text-align: left; opacity: .72; }
     aside button:hover { background: var(--lift); opacity: 1; }
     aside button[aria-current] { background: color-mix(in srgb, var(--a) 22%, transparent); opacity: 1; }
@@ -116,7 +119,8 @@
   const NAV_STYLE = `
     #zc-nav { font-family: var(--font-primary, "gg sans"), sans-serif; color: var(--text-default, #dfe0e4); padding-bottom: 8px; flex: none; }
     #zc-nav .zc-line { height: 1px; margin: 8px 8px 0; background: color-mix(in srgb, currentColor 13%, transparent); }
-    #zc-nav h2 { margin: 0; padding: 14px 8px 8px; font: 500 14px/18px var(--font-primary, sans-serif); opacity: .72; }
+    #zc-nav h2 img { border-radius: 22%; }
+    #zc-nav h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 8px 8px; font: 500 14px/18px var(--font-primary, sans-serif); opacity: .72; }
     #zc-nav button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; margin-bottom: 4px; padding: 0 8px; border-radius: 8px; cursor: pointer; font: 500 16px/20px var(--font-primary, sans-serif); opacity: .68; }
     #zc-nav button:hover { opacity: 1; background: color-mix(in srgb, currentColor 7%, transparent); }
     #zc-nav button:focus-visible { outline: 2px solid var(--brand-500, #5865f2); }
@@ -140,7 +144,7 @@
   const toggleSwitch = (checked, label, onchange) =>
     h("input", { type: "checkbox", class: "sw", role: "switch", checked, "aria-label": label, onchange: (e) => onchange(e.target.checked) });
 
-  const heading = (title, text) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), h("p", {}, text)),
+  const heading = (title, text) => h("div", { class: "top" }, logo(52), h("div", {}, h("h1", {}, title), h("p", {}, text)),
     h("button", { class: "x", "aria-label": "Close", onclick: close }, "×"));
 
   function optionInput(p, o) {
@@ -272,8 +276,8 @@
     const main = h("main", {}, ...pages[page]());
     const frame = h("div", { class: "frame " + mode + (Z.settings.motion ? " motion" : "") },
       ...(mode === "solo" ? [h("div", { class: "shade", onclick: close })] : []),
-      h("div", { class: "wrap", role: "dialog", "aria-label": "Ziftycord" },
-        h("aside", {}, h("b", {}, "Ziftycord"), ...Object.keys(pages).map((name) => {
+      h("div", { class: "wrap", role: "dialog", "aria-label": "ZiftyCord" },
+        h("aside", {}, h("b", {}, logo(30), "ZiftyCord"), ...Object.keys(pages).map((name) => {
           const b = h("button", { onclick: () => { page = name; draw(); } }, icon(name), h("span", {}, name));
           b.toggleAttribute("aria-current", name === page);
           return b;
@@ -386,7 +390,7 @@
     root = host.attachShadow({ mode: "open" });
     root.append(h("style", {}, STYLE));
     Z.setStyle("settings-list", NAV_STYLE);
-    nav = h("div", { id: "zc-nav" }, h("h2", {}, "Ziftycord"),
+    nav = h("div", { id: "zc-nav" }, h("h2", {}, logo(20), "ZiftyCord"),
       ...Object.keys(pages).map((name) => {
         const b = h("button", { onclick: (e) => { e.stopPropagation(); page = name; mode = "slot"; draw(); } }, icon(name), name);
         b.dataset.page = name;

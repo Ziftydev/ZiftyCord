@@ -25,8 +25,8 @@ import (
 //go:embed mod
 var modFiles embed.FS
 
-//go:embed ui/index.html
-var page []byte
+//go:embed ui
+var uiFiles embed.FS
 
 var (
 	local   = os.Getenv("LOCALAPPDATA")
@@ -192,7 +192,7 @@ func uninstall() error {
 	}
 	app, backup := filepath.Join(res, "app.asar"), filepath.Join(res, "_app.asar")
 	if exists(app) && !isOurs(app) {
-		return errors.New("Ziftycord isn't installed in this Discord")
+		return errors.New("ZiftyCord isn't installed in this Discord")
 	}
 	if !exists(backup) {
 		return errors.New("Discord's original file is missing. Reinstall Discord to fix it")
@@ -217,7 +217,7 @@ func startDiscord() {
 // check gathers everything needed to work out why the mod isn't showing.
 func check() string {
 	var o strings.Builder
-	fmt.Fprintln(&o, "Ziftycord "+version)
+	fmt.Fprintln(&o, "ZiftyCord "+version)
 	dirs, _ := filepath.Glob(filepath.Join(discord, "app-*"))
 	for _, d := range dirs {
 		r := filepath.Join(d, "resources")
@@ -241,7 +241,7 @@ func check() string {
 func openFolder(name string) error {
 	p := filepath.Join(modDir, name)
 	if !exists(p) {
-		return errors.New("install Ziftycord first, then this folder will exist")
+		return errors.New("install ZiftyCord first, then this folder will exist")
 	}
 	return exec.Command("explorer", p).Start()
 }
@@ -278,6 +278,8 @@ func main() {
 	token := hex.EncodeToString(secret)
 	addr := l.Addr().String()
 
+	ui, _ := fs.Sub(uiFiles, "ui")
+	files := http.FileServer(http.FS(ui))
 	var busy sync.Mutex
 	var open, last atomic.Int64
 	last.Store(time.Now().Add(time.Minute).Unix())
@@ -287,9 +289,8 @@ func main() {
 			http.Error(w, "no", 403)
 			return
 		}
-		if r.URL.Path == "/" {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.Write(page)
+		if r.Method == "GET" {
+			files.ServeHTTP(w, r)
 			return
 		}
 		if r.Method != "POST" || r.Header.Get("X-Token") != token {
@@ -302,6 +303,12 @@ func main() {
 			<-r.Context().Done()
 			last.Store(time.Now().Unix())
 			open.Add(-1)
+			return
+		}
+		switch what {
+		case "drag", "minimise", "close":
+			windowAction(what)
+			w.Write([]byte("{}"))
 			return
 		}
 		if what != "find-update" {
@@ -348,8 +355,11 @@ func main() {
 	url := "http://" + addr + "/#" + token
 	if os.Getenv("ZC_TEST") != "" {
 		fmt.Println(url)
+	} else if showWindow(url) {
+		busy.Lock() // let anything in progress finish first
+		return
 	} else {
-		openWindow(url)
+		openWindow(url + ".") // the dot tells the page it has a normal title bar
 	}
 	for { // quit a few seconds after the window closes
 		time.Sleep(time.Second)

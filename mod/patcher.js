@@ -25,7 +25,7 @@ const isDiscord = (contents) => /^https:\/\/((ptb|canary)\.)?discord\.com$/.test
 function modFileNames() {
   let plugins = [];
   try { plugins = fs.readdirSync(pluginDir).filter((f) => f.endsWith(".js")).sort(); } catch {}
-  return ["core.js", "theme.js", ...plugins.map((f) => path.join("plugins", f)), "panel.js"];
+  return ["core.js", "logo.js", "theme.js", ...plugins.map((f) => path.join("plugins", f)), "panel.js"];
 }
 
 function readThemes() {

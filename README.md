@@ -1,4 +1,4 @@
-# ZiftyCord
+<p align="center"><img src="assets/logo.png" width="420" alt="ZiftyCord"></p>
 
 Your own custom Discord: 160+ plugins, BetterDiscord themes, colours and custom CSS.
 
@@ -6,7 +6,7 @@ Your own custom Discord: 160+ plugins, BetterDiscord themes, colours and custom 
 
 1. Open `Ziftycord.exe`.
 2. Click **Install**.
-3. In Discord, open **Settings** and look for **Ziftycord**.
+3. In Discord, open **Settings** and look for **ZiftyCord**.
 
 Windows may say "unknown publisher" because the app isn't signed.
 
