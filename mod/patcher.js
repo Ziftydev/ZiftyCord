@@ -26,7 +26,7 @@ const isDiscord = (contents) => /^https:\/\/((ptb|canary)\.)?discord\.com$/.test
 function modFileNames() {
   let plugins = [];
   try { plugins = fs.readdirSync(pluginDir).filter((f) => f.endsWith(".js")).sort(); } catch {}
-  return ["core.js", "logo.js", "background.js", "theme.js", "profiles.js", "maker.js", "whatsnew.js", ...plugins.map((f) => path.join("plugins", f)), "panel.js"];
+  return ["core.js", "logo.js", "background.js", "theme.js", "profiles.js", "auto.js", "maker.js", "saved.js", "whatsnew.js", ...plugins.map((f) => path.join("plugins", f)), "panel.js"];
 }
 
 function readThemes() {
@@ -120,6 +120,7 @@ function bridgeCode() {
       save: (settings) => send({ type: "save", json: JSON.stringify(settings) }),
       themes: ${JSON.stringify(readThemes())},
       sounds: ${JSON.stringify(readSounds())},
+      backup: (type, code) => send({ type, code }),
       open: (what) => send({ type: "open", what }),
       openFiles: () => send({ type: "open", what: "plugins" }),
       next: () => new Promise((done) => { if (queue.length) done(queue.shift()); else wake = done; }),
@@ -147,6 +148,13 @@ async function inject(contents, when) {
       if (msg?.type === "save") fs.writeFileSync(settingsFile, JSON.stringify(JSON.parse(msg.json), null, 2));
       else if (msg?.type === "open" && msg.what === "server") shell.openExternal("https://discord.gg/p7dUxK2eGj");
       else if (msg?.type === "open") shell.openPath({ themes: themeDir, sounds: soundDir }[msg.what] || pluginDir);
+      else if (["backup", "open-backup", "restore"].includes(msg?.type)) {
+        let reply;
+        try { reply = await require("./backup.js").handle(msg, contents, { settings: settingsFile, themes: themeDir, sounds: soundDir, plugins: pluginDir }); }
+        catch (err) { log("PROBLEM with backup", err); reply = { say: "Something went wrong with the backup. Check the file isn't open somewhere else, then try again.", bad: true }; }
+        if (reply.reload) { contents.reload(); break; }
+        await run(`Ziftycord.onBackup?.(${JSON.stringify(reply)}); 0`);
+      }
       else break;
     }
   } catch (err) {

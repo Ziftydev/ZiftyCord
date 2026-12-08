@@ -71,7 +71,7 @@ Ziftycord.effects = {
 };
 
 Ziftycord.applyBackground = function () {
-  const t = this.settings.theme;
+  const t = this.currentTheme();
 
   // The picture has its own <style>, so a big GIF isn't reloaded when you change a colour.
   const image = t.on ? t.image : "";
@@ -106,7 +106,7 @@ Ziftycord.applyBackground = function () {
     mouse.sx += (mouse.x - mouse.sx) * 0.12; mouse.sy += (mouse.y - mouse.sy) * 0.12;
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, el.width, el.height);
-    draw(ctx, el.width, el.height, time, mouse, this.settings.theme.accent);
+    draw(ctx, el.width, el.height, time, mouse, this.currentTheme().accent);
   };
   frame = requestAnimationFrame(loop);
   this.stopEffect = () => { cancelAnimationFrame(frame); removeEventListener("resize", size); removeEventListener("mousemove", move, true); el.remove(); };

@@ -27,6 +27,8 @@
     return "";
   }
 
+  Z.author = author;
+
   // Calls fn(message, fresh) for every message. fresh is true if it was only just sent.
   function messages(api, fn) {
     let last = { words: "", at: 0 };

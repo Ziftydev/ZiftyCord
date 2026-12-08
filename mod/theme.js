@@ -12,7 +12,7 @@ Ziftycord.presets = {
 };
 
 Ziftycord.applyTheme = function () {
-  const t = this.settings.theme;
+  const t = this.currentTheme();
   this.applyBackground();
   if (!t.on) return this.setStyle("theme", "");
   const alpha = t.image || t.effect !== "None" ? t.dim : 100;
@@ -111,5 +111,5 @@ Ziftycord.gotThemes = function (files) {
 };
 
 Ziftycord.applyThemeFiles = function () {
-  for (const f of this.themeFiles) this.setStyle("file-" + f.file, this.settings.themes[f.file] ? f.css : "");
+  for (const f of this.themeFiles) this.setStyle("file-" + f.file, this.currentThemeFiles()[f.file] ? f.css : "");
 };

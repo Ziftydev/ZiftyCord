@@ -1,7 +1,7 @@
 // pack-new.js - Sound packs, Keep deleted messages, and the featured list.
 
 // One of these is shown at the top of the Plugins page each day. Add any plugin's id!
-Ziftycord.featured = ["speaking-glow", "sound-pack", "keep-deleted", "pet", "bubbles", "confetti", "sakura", "rainbow-names", "glass", "fireflies"];
+Ziftycord.featured = ["dm-folders", "speaking-glow", "sound-pack", "keep-deleted", "pet", "bubbles", "confetti", "sakura", "rainbow-names", "glass", "fireflies"];
 
 // ---------------- Sound packs ----------------
 {

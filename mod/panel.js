@@ -18,6 +18,7 @@
 
   const ICONS = {
     Plugins: "M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5",
+    "Saved messages": "M6 3h12v18l-6-4.500L6 21z",
     Profiles: "M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5",
     Themes: "M3 17c3 0 2-4 5-4a3 3 0 0 1 0 6c-2 0-4 0-5-2zM10 13 19 3l2 2-9 10",
     Colours: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z",
@@ -57,6 +58,9 @@
     main { flex: 1; min-width: 0; overflow: auto; padding: 34px 36px 60px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent; }
     .top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
     .top > .grow { flex: 1; min-width: 0; }
+    .msg { padding: 16px 18px; margin-bottom: 10px; border-radius: 12px; background: var(--lift); } .msg b { font-size: 15px; } .msg small { margin-left: 8px; font-size: 13px; opacity: .7; } .msg div.txt { margin: 4px 0 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow: auto; user-select: text; } .msg .acts { margin: 12px 0 0; gap: 6px; } .msg .btn { padding: 7px 12px; font-size: 13px; }
+    .rule { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; margin-bottom: 10px; border-radius: 12px; background: var(--lift); border: 1px solid transparent; font-size: 15px; } .rule.on { border-color: color-mix(in srgb, var(--a) 65%, transparent); } .rule select { width: auto; max-width: 220px; } .rule input[type=time] { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--lift); color-scheme: dark; } .rule .rm { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; font-size: 18px; line-height: 1; } .rule .rm:hover { background: var(--line); }
+    .tip { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 18px; border-radius: 12px; background: color-mix(in srgb, var(--a) 18%, transparent); font-size: 14px; line-height: 1.4; } .tip span { flex: 1; } .tick { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; } .tick input { width: 18px; height: 18px; flex: none; accent-color: var(--a); }
     .seg { display: flex; flex: none; padding: 4px; border-radius: 12px; background: var(--lift); } .seg button { padding: 8px 18px; border: 0; border-radius: 9px; background: none; font-weight: 600; transition: background .2s; } .seg button[aria-pressed=true] { background: linear-gradient(100deg, #7d22e8, #2360e0); color: #fff; }
     h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
     p { margin: 0; font-size: 14px; line-height: 1.45; opacity: .72; max-width: 62ch; }
@@ -151,7 +155,7 @@
   `;
 
   function paint() {
-    const t = Z.settings.theme;
+    const t = Z.currentTheme();
     Z.applyTheme();
     const accent = t.on ? t.accent : "#7c83ff";
     const n = parseInt(accent.slice(1), 16);
@@ -166,8 +170,14 @@
     h("input", { type: "checkbox", class: "sw", role: "switch", checked, "aria-label": label, onchange: (e) => onchange(e.target.checked) });
 
   // The Browse / Make switch at the top right of Plugins
-  const side = () => h("div", { class: "seg" }, ...[["Browse", false], ["Make", true]].map(([words, make]) =>
-    h("button", { "aria-pressed": String(!!ui.maker === make), onclick: () => { ui.maker = make; draw(); } }, words)));
+  const seg = (key, off, on) => h("div", { class: "seg" }, ...[[off, false], [on, true]].map(([words, v]) =>
+    h("button", { "aria-pressed": String(!!ui[key] === v), onclick: () => { ui[key] = v; draw(); } }, words)));
+  const side = () => seg("maker", "Browse", "Make");
+  const themeSide = () => seg("auto", "Mine", "Auto");
+
+  // Shown on Themes and Colours while an auto theme is in charge
+  const autoTip = () => (Z.lookNow ? [h("div", { class: "tip" }, h("span", {}, `An auto theme is showing ${Z.lookNow.name} right now, so changes here won't show until it ends.`),
+    h("button", { class: "btn", onclick: () => { Z.settings.auto.on = false; Z.save(); Z.checkAuto(); paint(); draw(); } }, "Pause auto themes"))] : []);
 
   const heading = (title, text, extra) => h("div", { class: "top" }, logo(52), h("div", { class: "grow" }, h("h1", {}, title), h("p", {}, text)), ...(extra ? [extra] : []),
     h("button", { class: "x", "aria-label": "Close", onclick: close }, "×"));
@@ -231,6 +241,33 @@
           h("button", { class: "btn", onclick: () => { for (const p of Z.plugins) if (Z.settings.enabled[p.id]) Z.toggle(p, false); draw(); } }, "Turn all off"),
           h("button", { class: "btn", onclick: () => location.reload() }, "Reload Discord"),
           h("button", { class: "btn", onclick: showNews }, "What's new")),
+      ];
+    },
+
+    "Saved messages"() {
+      const list = h("div", {}), note = h("p", { class: "note", role: "status" });
+      const undo = (m, at) => h("button", { class: "btn", onclick: () => { Z.settings.saved.splice(at, 0, m); Z.save(); note.replaceChildren(); fill(); } }, "Undo");
+      const fill = () => {
+        const words = (ui.savedSearch || "").toLowerCase().split(/\s+/).filter(Boolean);
+        const found = Z.settings.saved.filter((m) => { const all = (m.from + " " + m.where + " " + m.text).toLowerCase(); return words.every((w) => all.includes(w)); });
+        list.replaceChildren(...found.map((m, i) => {
+          const card = h("div", { class: "msg enter" }, h("b", {}, m.from), h("small", {}, [m.where, Z.sentAt(m.id).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })].filter(Boolean).join(", ")),
+            h("div", { class: "txt" }, m.text || (m.pics ? "" : "(no text)"), ...(m.pics ? [(m.text ? "\n" : "") + (m.pics === 1 ? "(1 picture or video)" : `(${m.pics} pictures or videos)`)] : [])),
+            h("div", { class: "acts" },
+              h("button", { class: "btn go", onclick: () => { close(); setTimeout(() => Z.goTo(m.path), 400); } }, "Go to message"),
+              ...(m.text ? [h("button", { class: "btn", onclick: (e) => navigator.clipboard.writeText(m.text).then(() => (e.target.textContent = "Copied"), () => (e.target.textContent = "Couldn't copy")) }, "Copy")] : []),
+              h("button", { class: "btn", onclick: () => { const at = Z.settings.saved.indexOf(m); Z.unsave(m.id); note.replaceChildren("Removed. ", undo(m, at)); fill(); } }, "Remove")));
+          card.style.setProperty("--i", Math.min(i, 10));
+          return card;
+        }));
+        if (!found.length) list.append(h("div", { class: "empty" }, Z.settings.saved.length ? "No saved messages match that. Try another word." : "Nothing saved yet. Point at any message in chat and click the bookmark next to it."));
+      };
+      fill();
+      return [
+        heading("Saved messages", "Only you can see these. They stay on this PC, even if the message gets deleted."),
+        h("div", { class: "bar" }, h("input", { class: "find", type: "search", placeholder: "Search by word, person or channel", "aria-label": "Search saved messages", value: ui.savedSearch || "", oninput: (e) => { ui.savedSearch = e.target.value; fill(); } })),
+        note, list,
+        h("div", { class: "rows" }, h("label", { class: "row" }, h("span", {}, "Show the bookmark button on messages"), toggleSwitch(Z.settings.saveButton, "Show the bookmark button on messages", (v) => { Z.settings.saveButton = v; Z.save(); Z.startSaved(); }))),
       ];
     },
 
@@ -307,10 +344,12 @@
         h("p", {}, "You'll see what it does before anything changes."),
         paste, preview,
         h("button", { class: "btn", onclick: look }, "Check code"),
+        ...backupSection(),
       ];
     },
 
     Themes() {
+      if (ui.auto) return autoPage();
       const grid = h("div", { class: "grid" }, ...Z.themeFiles.map((f, i) => {
         const on = () => !!Z.settings.themes[f.file];
         const card = h("div", { class: "card enter" + (on() ? " on" : "") }, h("label", {},
@@ -325,7 +364,8 @@
       }));
       if (!Z.themeFiles.length) grid.append(h("div", { class: "empty" }, "No themes yet. Download one from betterdiscord.app/themes, then drop the .css file in your themes folder. It shows up here by itself."));
       return [
-        heading("Themes", "BetterDiscord themes work here. Switching one on turns off your own Colours so they don't clash."),
+        heading("Themes", "BetterDiscord themes work here. Switching one on turns off your own Colours so they don't clash.", themeSide()),
+        ...autoTip(),
         h("div", { class: "acts" }, h("button", { class: "btn go", onclick: () => ZiftycordNative.open("themes") }, "Open themes folder")),
         grid,
       ];
@@ -348,6 +388,7 @@
       }));
       return [
         heading("Colours", "Pick a set, or mix your own."),
+        ...autoTip(),
         presets,
         h("div", { class: "rows" },
           row("Use my colours", toggleSwitch(t.on, "Use my colours", (on) => setTheme({ on }))),
@@ -374,6 +415,61 @@
       ];
     },
   };
+
+  // ---------- Auto themes ----------
+  function autoPage() {
+    const auto = Z.settings.auto, now = Z.autoRule();
+    const changed = () => { Z.save(); Z.checkAuto(true); paint(); draw(); };
+    const looks = (r) => {
+      const group = (label, list) => (list.length ? [h("optgroup", { label }, ...list.map(([v, words]) => h("option", { value: v }, words)))] : []);
+      const s = h("select", { "aria-label": "Look", onchange: (e) => { r.use = e.target.value; changed(); } },
+        ...group("Colours", Object.keys(Z.presets).map((n) => ["preset:" + n, n])), ...group("Your profiles (just the look)", Z.settings.profiles.map((p) => ["profile:" + p.name, p.name])), ...group("Your themes", Z.themeFiles.map((f) => ["file:" + f.file, f.name])));
+      if (!Z.findLook(r.use)) s.prepend(h("option", { value: r.use }, "Missing, pick another"));
+      s.value = r.use;
+      return s;
+    };
+    const time = (r, key, label) => h("input", { type: "time", value: r[key], "aria-label": label, onchange: (e) => { if (e.target.value) { r[key] = e.target.value; changed(); } } });
+    const rules = auto.rules.map((r) => {
+      let start;
+      if (r.type === "time") start = ["From", time(r, "from", "From"), "to", time(r, "to", "To"), "use"];
+      else {
+        const s = h("select", { "aria-label": "Server", onchange: (e) => { r.id = e.target.value; r.name = e.target.selectedOptions[0].textContent; changed(); } }, ...[...Z.serverList()].map(([id, name]) => h("option", { value: id }, name)));
+        s.value = r.id;
+        start = ["In", s, "use"];
+      }
+      return h("div", { class: "rule" + (r === now ? " on" : "") }, ...start, looks(r), h("button", { class: "rm", "aria-label": "Remove", onclick: () => { auto.rules = auto.rules.filter((x) => x !== r); changed(); } }, "×"));
+    });
+    const add = (...list) => { if (auto.rules.length + list.length <= 30) { auto.rules.push(...list); changed(); } };
+    return [
+      heading("Auto themes", "Discord changes its look by itself.", themeSide()),
+      h("div", { class: "rows" }, h("label", { class: "row" }, h("span", {}, "Use auto themes"), toggleSwitch(auto.on, "Use auto themes", (v) => { auto.on = v; changed(); }))),
+      h("div", { style: "height:8px" }),
+      ...(rules.length ? rules : [h("div", { class: "empty", style: "margin-bottom:14px" }, "Nothing set up yet. Try Day and night, or give a server its own look.")]),
+      h("div", { class: "acts" },
+        h("button", { class: "btn go", onclick: () => add({ type: "time", from: "08:00", to: "18:00", use: "preset:Paper" }, { type: "time", from: "18:00", to: "08:00", use: "preset:Dusk" }) }, "Day and night"),
+        h("button", { class: "btn", onclick: () => add({ type: "time", from: "22:00", to: "07:00", use: "preset:Deep" }) }, "Add a time"),
+        h("button", { class: "btn", onclick: () => { const all = Z.serverList(), id = all.has(Z.serverHere()) ? Z.serverHere() : "@me"; add({ type: "server", id, name: all.get(id), use: "preset:Ember" }); } }, "Add a server")),
+      h("p", {}, "Servers beat times. If two match, the one nearest the top wins. The rest of the time, Discord uses your normal colours and themes."),
+    ];
+  }
+
+  // ---------- Backups ----------
+  function backupSection() {
+    const b = ui.backup || {}, f = b.found;
+    const start = (type, code) => { ui.backup = {}; ZiftycordNative.backup(type, code); };
+    const out = [h("h2", {}, "Back up everything"), h("p", {}, "Saves your settings, profiles, saved messages, DM folders, themes, sounds and plugins in one file. Keep it private.")];
+    if (b.say) out.push(h("p", { class: "note" + (b.bad ? " bad" : ""), role: "status" }, b.say));
+    if (f) {
+      const n = (count, one, many) => (count ? [`${count} ${count === 1 ? one : many}`] : []);
+      const has = [...n(f.profiles, "profile", "profiles"), ...n(f.saved, "saved message", "saved messages"), ...n(f.made, "made plugin", "made plugins"), ...n(f.themes, "theme", "themes"), ...n(f.sounds, "sound", "sounds")];
+      const code = h("input", { type: "checkbox" });
+      out.push(h("div", { class: "preview" }, h("b", {}, "Backup" + (f.when ? " from " + f.when : "")), h("p", {}, (has.length ? "It has " + has.join(", ") + ". " : "") + "Restoring replaces your settings and reloads Discord."),
+        ...(f.code.length ? [h("label", { class: "tick" }, code, h("span", {}, `Also restore plugin code (${f.code.join(", ")}). Only tick this if you made this backup yourself, because code can do anything in Discord.`))] : []),
+        h("div", { class: "acts" }, h("button", { class: "btn go", onclick: () => { clearTimeout(Z.saveTimer); Z.save = () => {}; start("restore", code.checked); } }, "Restore"), h("button", { class: "btn", onclick: () => { ui.backup = {}; draw(); } }, "Cancel"))));
+    }
+    out.push(h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { clearTimeout(Z.saveTimer); ZiftycordNative.save(Z.settings); start("backup"); } }, "Save a backup"), h("button", { class: "btn", onclick: () => start("open-backup") }, "Restore a backup")));
+    return out;
+  }
 
   // ---------- Plugin maker ----------
   const IDEAS = [
@@ -532,7 +628,7 @@
       ...(mode === "solo" ? [h("div", { class: "shade", onclick: close })] : []),
       h("div", { class: "wrap", role: "dialog", "aria-label": "ZiftyCord" },
         h("aside", {}, h("b", {}, logo(30), "ZiftyCord"), ...Object.keys(pages).map((name) => {
-          const b = h("button", { onclick: () => { page = name; ui.maker = false; draw(); } }, icon(name), h("span", {}, name));
+          const b = h("button", { onclick: () => { page = name; ui.maker = ui.auto = false; draw(); } }, icon(name), h("span", {}, name));
           b.toggleAttribute("aria-current", name === page);
           return b;
         })), main));
@@ -658,7 +754,7 @@
         e.preventDefault(); e.stopImmediatePropagation();
         if (e.shiftKey) { // emergency: switch everything off
           for (const p of Z.plugins) Z.toggle(p, false);
-          Z.settings.themes = {}; Z.settings.css = ""; Z.settings.theme.on = false;
+          Z.settings.themes = {}; Z.settings.css = ""; Z.settings.theme.on = false; Z.settings.auto.on = false; Z.checkAuto();
           Z.applyThemeFiles(); Z.applyCSS(); paint(); Z.save(); if (mode) draw();
           return;
         }
@@ -684,16 +780,22 @@
     Z.setStyle("settings-list", NAV_STYLE);
     nav = h("div", { id: "zc-nav" }, h("h2", {}, logo(20), "ZiftyCord"),
       ...Object.keys(pages).map((name) => {
-        const b = h("button", { onclick: (e) => { e.stopPropagation(); page = name; ui.maker = false; mode = "slot"; draw(); } }, icon(name), name);
+        const b = h("button", { onclick: (e) => { e.stopPropagation(); page = name; ui.maker = ui.auto = false; mode = "slot"; draw(); } }, icon(name), name);
         b.dataset.page = name;
         return b;
       }), h("div", { class: "zc-line" }));
+    Z.lookNow = null;
     paint();
     Z.applyCSS();
+    Z.onBackup = (reply) => { ui.backup = reply; if (mode && page === "Profiles") { const at = root.querySelector("main").scrollTop; draw(); root.querySelector("main").scrollTop = at + 400; } };
     Z.onThemesChanged = () => { if (mode && page === "Themes") draw(); };
     Z.gotThemes(ZiftycordNative.themes || []);
     for (const p of Z.plugins) if (Z.settings.enabled[p.id]) Z.start(p);
 
+    Z.startSaved();
+    Z.checkAuto();
+    Z.onAutoChanged = () => { paint(); if (mode && ["Colours", "Themes"].includes(page) && !root.activeElement) draw(); };
+    setInterval(() => Z.checkAuto(), 800);
     newsWhenReady();
 
     // Clicking any of Discord's own settings hides our page.

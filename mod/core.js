@@ -15,6 +15,10 @@ const Ziftycord = {
     made: [], // plugins from the Plugin maker
     profiles: [], // saved setups: { name, setup }
     pics: {}, // background pictures used by profiles
+    saved: [], // bookmarked messages
+    saveButton: true, // show the bookmark button on messages
+    dmFolders: [], // { name, chats }
+    auto: { on: true, rules: [] }, // auto themes
     seen: "", // the last version whose "What's new" you saw
     motion: true, // animations in the Ziftycord menu
   },
@@ -27,17 +31,32 @@ const Ziftycord = {
   load() {
     const saved = ZiftycordNative.load();
     if (!saved) { this.settings.seen = this.version; this.save(); return; } // brand new, so nothing is "new"
-    Object.assign(this.settings.theme, saved.theme);
-    this.settings.css = saved.css || "";
-    this.settings.enabled = saved.enabled || {};
-    this.settings.options = saved.options || {};
-    this.settings.themes = saved.themes || {};
-    this.settings.dock = Number.isFinite(saved.dock?.x) && Number.isFinite(saved.dock?.y) ? saved.dock : null;
-    this.settings.made = Array.isArray(saved.made) ? saved.made : [];
-    this.settings.profiles = saved.profiles || [];
-    this.settings.pics = saved.pics || {};
-    this.settings.seen = saved.seen || "";
-    this.settings.motion = saved.motion ?? true;
+    // Check everything, so a damaged file or an odd backup can't break the menu.
+    const s = this.settings, obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {}), list = (x) => (Array.isArray(x) ? x : []), str = (x, normal = "") => (typeof x === "string" ? x : normal);
+    const theme = (t) => {
+      const out = { ...this.settings.theme };
+      for (const k of ["accent", "bg", "text"]) if (/^#[0-9a-f]{6}$/i.test(t[k])) out[k] = t[k];
+      for (const k of ["image", "effect", "font"]) out[k] = str(t[k], out[k]);
+      for (const k of ["dim", "round"]) if (Number.isFinite(t[k])) out[k] = t[k];
+      out.on = t.on ?? out.on;
+      return out;
+    };
+    s.theme = theme(obj(saved.theme));
+    s.css = str(saved.css);
+    s.enabled = obj(saved.enabled);
+    s.options = obj(saved.options);
+    s.themes = obj(saved.themes);
+    s.dock = Number.isFinite(saved.dock?.x) && Number.isFinite(saved.dock?.y) ? saved.dock : null;
+    s.made = list(saved.made);
+    s.profiles = list(saved.profiles).filter((p) => p && str(p.name) && p.setup).map((p) => ({ name: p.name, setup: { theme: theme(obj(p.setup.theme)), css: str(p.setup.css), enabled: obj(p.setup.enabled), options: obj(p.setup.options), themes: obj(p.setup.themes) } }));
+    s.pics = obj(saved.pics);
+    s.saved = list(saved.saved).filter((m) => m && /^\d{15,21}$/.test(m.id) && str(m.path)).slice(0, 500).map((m) => ({ id: m.id, path: m.path, from: str(m.from), text: str(m.text), pics: +m.pics || 0, where: str(m.where) }));
+    s.saveButton = saved.saveButton ?? true;
+    s.dmFolders = list(saved.dmFolders).filter((f) => f && str(f.name)).slice(0, 12).map((f) => ({ name: f.name.slice(0, 20), chats: list(f.chats).filter((c) => c && /^\d+$/.test(c.id)).slice(0, 100).map((c) => ({ id: String(c.id), name: str(c.name, "Chat"), pic: /^https:\/\/((cdn|media)\.discordapp\.(com|net)|discord\.com)\//.test(c.pic) ? c.pic : "" })) }));
+    const time = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+    s.auto = { on: saved.auto?.on ?? true, rules: list(saved.auto?.rules).filter((r) => r && str(r.use) && (r.type === "time" ? time(r.from) && time(r.to) : r.type === "server" && str(r.id))).slice(0, 30) };
+    s.seen = str(saved.seen);
+    s.motion = saved.motion ?? true;
   },
 
   save() {
