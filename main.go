@@ -341,6 +341,8 @@ func main() {
 			}
 		case "check":
 			reply["text"] = check()
+		case "open-server":
+			err = quiet("rundll32", "url.dll,FileProtocolHandler", "https://discord.gg/p7dUxK2eGj").Start()
 		case "open-themes":
 			err = openFolder("themes")
 		case "open-plugins":

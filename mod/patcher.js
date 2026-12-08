@@ -145,6 +145,7 @@ async function inject(contents, when) {
     for (;;) {
       const msg = await run("ZiftycordNative.next()");
       if (msg?.type === "save") fs.writeFileSync(settingsFile, JSON.stringify(JSON.parse(msg.json), null, 2));
+      else if (msg?.type === "open" && msg.what === "server") shell.openExternal("https://discord.gg/p7dUxK2eGj");
       else if (msg?.type === "open") shell.openPath({ themes: themeDir, sounds: soundDir }[msg.what] || pluginDir);
       else break;
     }

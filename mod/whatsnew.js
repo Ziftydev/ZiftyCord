@@ -1,9 +1,9 @@
 // whatsnew.js - the pop-up after an update. Change these for each new version.
-Ziftycord.version = "2.6.0";
+Ziftycord.version = "2.6.1";
 Ziftycord.newsPage = "Plugins"; // the page the "Try it" button opens
 Ziftycord.newsMaker = true; // open it on the Make side
+Ziftycord.newsButton = "Join our Discord"; // what the button says (leave out for "Try it")
+Ziftycord.newsOpen = "server"; // open the Discord server instead of a page (leave out for a page)
 Ziftycord.whatsNew = [
-  ["A much better plugin maker", "Make your own buttons, text shortcuts, message filters, voice controls and on-screen widgets."],
-  ["Only if", "Make plugins that only work at certain times, in certain places, or when you're in a call."],
-  ["A new home", "The plugin maker is now at the top right of Plugins. Click Make."],
+  ["ZiftyCord has a Discord server", "Get help, share your setup and suggest ideas. It's still being built, so come and watch it grow."],
 ];

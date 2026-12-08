@@ -2,6 +2,8 @@
 
 Your own custom Discord: 160+ plugins, BetterDiscord themes, colours and custom CSS.
 
+<p align="center"><a href="https://discord.gg/p7dUxK2eGj"><img src="https://img.shields.io/badge/Join_our_Discord-6d35ff?style=for-the-badge&logo=discord&logoColor=white" alt="Join our Discord"></a></p>
+
 ## [Download for Windows](https://github.com/Ziftydev/ZiftyCord/releases/latest/download/Ziftycord.exe)
 
 1. Open `Ziftycord.exe`.
@@ -19,4 +21,10 @@ Windows may say "unknown publisher" because the app isn't signed.
 
 ## Make a plugin
 
-Open the plugins folder from the installer and edit `my-plugin.js`. Save, then reload Discord.
+In Discord's settings, open **Plugins** under ZiftyCord and click **Make**. No coding needed.
+
+Want to code one? Open the plugins folder and edit `my-plugin.js`. Save, then reload Discord.
+
+## Get help
+
+[Join the ZiftyCord Discord](https://discord.gg/p7dUxK2eGj) to get help, share your setup or suggest ideas. The server is still being built.

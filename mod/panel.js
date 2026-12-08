@@ -226,6 +226,7 @@
         featured,
         grid,
         h("div", { class: "acts", style: "margin-top:24px" },
+          h("button", { class: "btn go", onclick: () => ZiftycordNative.open("server") }, "Join our Discord"),
           h("button", { class: "btn", onclick: () => ZiftycordNative.open("plugins") }, "Open plugins folder"),
           h("button", { class: "btn", onclick: () => { for (const p of Z.plugins) if (Z.settings.enabled[p.id]) Z.toggle(p, false); draw(); } }, "Turn all off"),
           h("button", { class: "btn", onclick: () => location.reload() }, "Reload Discord"),
@@ -598,7 +599,7 @@
     inside.append(h("style", {}, NEWS_STYLE), h("div", { class: Z.settings.motion ? "motion" : "" }, h("div", { class: "news", role: "dialog", "aria-modal": "true", "aria-label": "What's new in ZiftyCord" },
       h("div", { class: "hero" }, logo(72), h("div", {}, h("h1", {}, "What's new"), h("span", {}, "ZiftyCord " + Z.version))),
       h("ul", {}, ...Z.whatsNew.map(([title, words], i) => { const li = h("li", {}, h("b", {}, title), words); li.style.setProperty("--i", i); return li; })),
-      h("div", { class: "b" }, h("button", { onclick: () => { closeNews(); lookForSettings(); mode = slot ? "slot" : "solo"; page = Z.newsPage; ui.maker = !!Z.newsMaker; draw(); } }, "Try it"), ok))));
+      h("div", { class: "b" }, h("button", { onclick: () => { closeNews(); if (Z.newsOpen) { ZiftycordNative.open(Z.newsOpen); return; } lookForSettings(); mode = slot ? "slot" : "solo"; page = Z.newsPage; ui.maker = !!Z.newsMaker; draw(); } }, Z.newsButton || "Try it"), ok))));
     // Inside an open Discord settings window, so Discord doesn't steal the focus back
     (slot?.list.isConnected ? slot.box : document.documentElement).append(news);
     ok.focus();
