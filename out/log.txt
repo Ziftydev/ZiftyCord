@@ -1,0 +1,31 @@
+
+OriginalFilename  : Ziftycord.exe
+FileDescription   : ZiftyCord
+ProductName       : ZiftyCord
+Comments          : 
+CompanyName       : Zifty
+FileName          : D:\a\ZiftyCord\ZiftyCord\Ziftycord.exe
+FileVersion       : 2.2.0
+ProductVersion    : 2.2.0
+IsDebug           : False
+IsPatched         : False
+IsPreRelease      : False
+IsPrivateBuild    : False
+IsSpecialBuild    : False
+Language          : English (United Kingdom)
+LegalCopyright    : 
+LegalTrademarks   : 
+PrivateBuild      : 
+SpecialBuild      : 
+FileVersionRaw    : 2.2.0.0
+ProductVersionRaw : 2.2.0.0
+
+
+window 196996 exited False
+rect 232,44,792,724 style 940a0000
+after drag 296,60
+installed files: app-1.0.9 resources _app.asar app.asar built-in.js my-plugin.js pack-css.js pack-fun.js core.js logo.js panel.js patcher.js theme.js
+other windows with focus before
+minimise clicks 111111111111
+minimise clicks 111111111111
+closed True exited True
