@@ -64,7 +64,7 @@
       b.style.top = Math.max(60, tools ? tools.top : r.top - 12) + "px";
     };
     const move = (e) => {
-      if (b.contains(e.target)) return;
+      if (b.contains(e.target) || e.target.closest?.("#zc-hide")) return;
       const li = e.target.closest?.(MSG);
       if (!li || !ids(li) || li.querySelector('[class*="isSending"]')) return hide();
       if (li === current) return;

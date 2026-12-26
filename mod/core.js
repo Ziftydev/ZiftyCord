@@ -16,6 +16,7 @@ const Ziftycord = {
     profiles: [], // saved setups: { name, setup }
     pics: {}, // background pictures used by profiles
     saved: [], // bookmarked messages
+    hidden: [], // messages removed with Delete for me: "channel-message"
     saveButton: true, // show the bookmark button on messages
     dmFolders: [], // { name, chats }
     auto: { on: true, rules: [] }, // auto themes
@@ -51,6 +52,7 @@ const Ziftycord = {
     s.profiles = list(saved.profiles).filter((p) => p && str(p.name) && p.setup).map((p) => ({ name: p.name, setup: { theme: theme(obj(p.setup.theme)), css: str(p.setup.css), enabled: obj(p.setup.enabled), options: obj(p.setup.options), themes: obj(p.setup.themes) } }));
     s.pics = obj(saved.pics);
     s.saved = list(saved.saved).filter((m) => m && /^\d{15,21}$/.test(m.id) && str(m.path)).slice(0, 500).map((m) => ({ id: m.id, path: m.path, from: str(m.from), text: str(m.text), pics: +m.pics || 0, where: str(m.where) }));
+    s.hidden = list(saved.hidden).filter((k) => /^\d{15,21}-\d{15,21}$/.test(k)).slice(0, 3000);
     s.saveButton = saved.saveButton ?? true;
     s.dmFolders = list(saved.dmFolders).filter((f) => f && str(f.name)).slice(0, 12).map((f) => ({ name: f.name.slice(0, 20), chats: list(f.chats).filter((c) => c && /^\d+$/.test(c.id)).slice(0, 100).map((c) => ({ id: String(c.id), name: str(c.name, "Chat"), pic: /^https:\/\/((cdn|media)\.discordapp\.(com|net)|discord\.com)\//.test(c.pic) ? c.pic : "" })) }));
     const time = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);

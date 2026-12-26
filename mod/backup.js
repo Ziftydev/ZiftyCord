@@ -4,7 +4,7 @@ const path = require("path");
 const { app, dialog, BrowserWindow } = require("electron");
 
 // ZiftyCord's own plugin files don't need backing up.
-const OURS = new Set(["built-in.js", "pack-css.js", "pack-fun.js", "pack-new.js", "pack-folders.js"]);
+const OURS = new Set(["built-in.js", "pack-css.js", "pack-fun.js", "pack-new.js", "pack-folders.js", "pack-hide.js"]);
 const MAX = 100e6;
 // Only plain file names, so a backup can't write anywhere it shouldn't.
 const safe = (name, end) => typeof name === "string" && name.length < 120 && end.test(name) && !/[\\/:*?"<>|\x00-\x1f]/.test(name) && !name.startsWith(".") && path.basename(name) === name;

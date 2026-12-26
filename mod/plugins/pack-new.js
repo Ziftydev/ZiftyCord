@@ -1,7 +1,7 @@
 // pack-new.js - Sound packs, Keep deleted messages, and the featured list.
 
 // One of these is shown at the top of the Plugins page each day. Add any plugin's id!
-Ziftycord.featured = ["dm-folders", "speaking-glow", "sound-pack", "keep-deleted", "pet", "bubbles", "confetti", "sakura", "rainbow-names", "glass", "fireflies"];
+Ziftycord.featured = ["delete-for-me", "dm-folders", "speaking-glow", "sound-pack", "keep-deleted", "pet", "bubbles", "confetti", "sakura", "rainbow-names", "glass", "fireflies"];
 
 // ---------------- Sound packs ----------------
 {
@@ -108,6 +108,7 @@ Ziftycord.plugin({
         if (document.getElementById(m.li.id)) continue; // it came straight back
         if (added.some((li) => words(li) === m.text)) continue; // your own message finishing sending
         if (!m.list.isConnected) continue;
+        if (Ziftycord.running.has("delete-for-me") && Ziftycord.settings.hidden.includes(m.li.id.replace("chat-messages-", ""))) continue; // you already got rid of it
         const copy = m.li.cloneNode(true);
         copy.removeAttribute("id");
         copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
